@@ -4,7 +4,7 @@
   "description": "Picker by LINE & STONE: keeps the icons in your AI-built UI in one style. Scans your project locally and unifies Lucide, Heroicons, Tabler, Phosphor, Feather, Material and LINE & STONE icons to the library you choose. Built for AI workflows.",
   "type": "module",
   "bin": { "lineandstone-icons-mcp": "bin/server.js" },
-  "files": ["bin/", "lib/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt"],
+  "files": ["bin/", "lib/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt", "TRADEMARKS.md"],
   "engines": { "node": ">=18" },
   "scripts": { "test": "node test/compat.js && node test/scan.js && node test/locate.js" },
   "keywords": ["mcp", "model-context-protocol", "icons", "lucide", "heroicons", "tabler", "phosphor", "feather", "material", "icon-consistency", "cursor", "claude", "lineandstone", "picker"],

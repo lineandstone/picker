@@ -35,4 +35,4 @@ Licence code: tell your assistant once ("activate Picker, my licence code is …
 
 ## Licences
 
-Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result.
+Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result. The names "Picker" and "LINE & STONE" and the logo are trademarks and are not covered by the MIT licence (see TRADEMARKS.md).

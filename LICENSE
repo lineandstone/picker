@@ -1,6 +1,6 @@
 This package contains two kinds of material under two licences.
 
-1. Code (bin/, scripts/, test/): MIT License
+1. Code (bin/, lib/, scripts/, test/): MIT License
 
 Copyright (c) 2026 LINE & STONE (Pin Huang)
 
@@ -32,3 +32,9 @@ SOFTWARE.
    - Paid icons are never included in this package. When you point LS_ICONS_DIR
      at your own LINE & STONE download, they stay under the licence you bought.
    - The LINE & STONE name and logo are not covered by either licence.
+
+3. Names and marks: NOT licensed. "Picker", "Picker by LINE & STONE",
+   "LINE & STONE" and the stone-and-seal logo are trademarks of LINE & STONE.
+   The MIT licence above covers the code only. A fork must use a different name
+   and logo and must not suggest it is made or endorsed by LINE & STONE.
+   See TRADEMARKS.md.
