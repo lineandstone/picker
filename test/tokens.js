@@ -1,0 +1,42 @@
+// Design tokens: extraction, near-duplicates, plan to LINE & STONE and to the project's own values, apply.
+import assert from 'node:assert/strict';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { extract, scanTokens, plan, auditTokens, unifyTokens, deltaE, parseColor } from '../lib/tokens.js';
+
+const fx = new URL('./fixture-tokens', import.meta.url).pathname;
+// extraction skips anchors, private fields, SVG art and prose
+const js = readFileSync(join(fx, 'src/App.jsx'), 'utf8'), found = extract(js, 'App.jsx').map((u) => u.raw);
+for (const no of ['#add', '#fade', '#000']) assert.ok(!found.includes(no), `should skip ${no}`);
+assert.equal(found.filter((r) => r === 'rounded').length, 0, 'prose "rounded" is not a class');
+assert.ok(found.includes('rounded-xl') && found.includes('px-2.5') && found.includes('p-[10px]'));
+assert.ok(deltaE(parseColor('#e5e7eb'), parseColor('#e4e4e7')) < 6);
+assert.deepEqual(parseColor('hsl(0, 100%, 50%)'), { r: 255, g: 0, b: 0, a: 1 });
+
+const a = auditTokens({ path: fx });
+assert.equal(a.colours.nearDuplicates.length, 1);
+assert.match(a.summary, /off the 4px grid/);
+
+const s = scanTokens(fx), ls = plan(s.uses, 'lineandstone');
+const to = (from) => ls.changes.find((c) => c.from === from)?.to;
+assert.equal(to('#E5E7EB'), '#E2D5C0', 'border grey -> line, case kept');
+assert.equal(to('#111827'), '#2a1f18', 'text -> ink');
+assert.equal(to('rgba(0,0,0,0.05)'), 'rgba(42, 31, 24, 0.05)', 'alpha kept');
+assert.equal(to('rounded-xl'), 'rounded-[10px]');
+assert.equal(to('0.625rem'), '0.75rem');
+assert.ok(ls.kept.some((k) => k.value === '#3b82f6'), 'blue has no close token and stays');
+
+const pj = plan(s.uses, 'project');
+assert.equal(pj.changes.find((c) => c.from === '#e4e4e7')?.to, '#e5e7eb');
+assert.ok(!pj.changes.some((c) => c.kind === 'color' && c.from === '#3b82f6'));
+
+// apply on a copy
+const dir = mkdtempSync(join(tmpdir(), 'tok-')); cpSync(fx, dir, { recursive: true });
+const r = unifyTokens({ path: dir, target: 'lineandstone', confirm: true });
+assert.equal(r.files.length, 2);
+const css = readFileSync(join(dir, 'src/app.css'), 'utf8');
+assert.match(css, /border-radius: 10px; padding: 16px 0\.75rem/);
+assert.equal(unifyTokens({ path: dir, target: 'lineandstone' }).changes || 0, 0, 'second run has nothing left');
+rmSync(dir, { recursive: true });
+console.log('tokens ok');

@@ -1,0 +1,127 @@
+{
+  "id": "lineandstone",
+  "title": "LINE & STONE",
+  "source": "line-and-stone-tokens.json v1.3.0",
+  "assets": [
+    {
+      "asset_type": "color",
+      "name": "tianhuang-gold",
+      "value": "#D9A637",
+      "role": "accent"
+    },
+    {
+      "asset_type": "color",
+      "name": "seal-vermilion",
+      "value": "#B23A2B",
+      "role": "accent"
+    },
+    {
+      "asset_type": "color",
+      "name": "seal-on-stone",
+      "value": "#B6452C",
+      "role": "accent"
+    },
+    {
+      "asset_type": "color",
+      "name": "ink",
+      "value": "#2A1F18",
+      "role": "text"
+    },
+    {
+      "asset_type": "color",
+      "name": "paper",
+      "value": "#F6EFE3",
+      "role": "surface"
+    },
+    {
+      "asset_type": "color",
+      "name": "stone",
+      "value": "#EFE4D0",
+      "role": "surface"
+    },
+    {
+      "asset_type": "color",
+      "name": "muted",
+      "value": "#6B5E52",
+      "role": "text"
+    },
+    {
+      "asset_type": "color",
+      "name": "selected",
+      "value": "#A3301F",
+      "role": "accent"
+    },
+    {
+      "asset_type": "color",
+      "name": "panel",
+      "value": "#FBF7F0",
+      "role": "surface"
+    },
+    {
+      "asset_type": "color",
+      "name": "line",
+      "value": "#E2D5C0",
+      "role": "border"
+    },
+    {
+      "asset_type": "color",
+      "name": "dark-paper",
+      "value": "#211812",
+      "mode": "dark",
+      "role": "surface"
+    },
+    {
+      "asset_type": "color",
+      "name": "dark-stone",
+      "value": "#342820",
+      "mode": "dark",
+      "role": "surface"
+    },
+    {
+      "asset_type": "color",
+      "name": "dark-muted",
+      "value": "#B8A894",
+      "mode": "dark",
+      "role": "text"
+    },
+    {
+      "asset_type": "color",
+      "name": "dark-line",
+      "value": "#45362B",
+      "mode": "dark",
+      "role": "border"
+    },
+    {
+      "asset_type": "color",
+      "name": "dark-vermilion-ink",
+      "value": "#F0A493",
+      "mode": "dark",
+      "role": "accent"
+    },
+    {
+      "asset_type": "radius",
+      "name": "button-small",
+      "value": 8
+    },
+    {
+      "asset_type": "radius",
+      "name": "button",
+      "value": 10
+    },
+    {
+      "asset_type": "radius",
+      "name": "panel",
+      "value": 24
+    },
+    {
+      "asset_type": "radius",
+      "name": "pill",
+      "value": 999
+    },
+    {
+      "asset_type": "spacing",
+      "name": "grid",
+      "value": 4
+    }
+  ]
+}
