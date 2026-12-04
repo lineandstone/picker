@@ -16,6 +16,8 @@ Picker never edits your code by itself. If the project has no Git history or unc
 
 ## Privacy
 
+Full policy: https://lineandstoneco.com/legal/privacy/#picker
+
 - The project scan runs **on your computer**. Your code, file names and paths never leave it.
 - To unify, Picker sends the Picker server only: icon names, which library they come from, the target library, your licence code (stored only as a salted hash), a random install id and the Picker version.
 - The project style is kept on your computer. With Pro or Team it is also saved with your licence (only the library, size and stroke width), so your other computers and your team use the same style. Checking icons against it runs on your computer.
