@@ -34,7 +34,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you just created or edited (relative to the project). Omit to check the whole project.' }, path: { type: 'string', description: 'Project folder. Default: the current working directory.' } } } },
   { name: 'set_style', description: 'Remember this project\'s icon style when the user states it (e.g. "use Lucide at 20px, stroke 1.5"). Pro / Team keep it in their account (shared by a team); Free keeps it on this computer.',
     inputSchema: { type: 'object', properties: { library: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'] }, size: { type: 'number', description: 'Icon size in px' }, strokeWidth: { type: 'number' }, path: { type: 'string' } } } },
-  { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), unifies left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), free changes left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
 ];
