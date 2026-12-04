@@ -44,7 +44,7 @@ manifest = {
   ],
   "keywords": ["icons", "consistency", "design system", "lucide", "heroicons", "tabler", "phosphor", "material", "react", "vue"],
   "license": "Code: see LICENSE; free icons: Essentials CC BY 4.0, others LINE & STONE Free License 1.0; paid icons under your purchase licence; third-party icon libraries keep their own licences",
-  "privacy_policies": ["https://lineandstoneco.com/privacy/"],
+  "privacy_policies": ["https://lineandstoneco.com/legal/privacy/"],
   "compatibility": {"platforms": ["darwin", "win32", "linux"], "runtimes": {"node": ">=18.0.0"}}
 }
 os.makedirs(os.path.join(R, 'dist'), exist_ok=True)
