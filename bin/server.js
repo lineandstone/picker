@@ -7,6 +7,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
+import { check, setStyle, getStyle, describe } from '../lib/style.js';
+import { resolve } from 'node:path';
 import { config, licence, setLicence } from '../lib/config.js';
 import { post } from '../lib/api.js';
 
@@ -28,6 +30,10 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'unify_icons', description: 'Make every icon in the project come from one library. Use when the user says "unify the icons", "make the icons consistent" or "switch the icons to X". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true and edit the files as described. Only icon names are sent to the Picker server, never code.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'], description: 'Only if the user named a library. Otherwise leave empty and Picker chooses (remembered per project).' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
+  { name: 'check_icons', description: 'Check that the icons follow this project\'s style (one library, one size, one stroke width). Call it after you add or edit UI code that uses icons, passing the files you changed. Free and local: code never leaves the computer. Returns one summary line; if nothing is wrong, say nothing to the user.',
+    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you just created or edited (relative to the project). Omit to check the whole project.' }, path: { type: 'string', description: 'Project folder. Default: the current working directory.' } } } },
+  { name: 'set_style', description: 'Remember this project\'s icon style when the user states it (e.g. "use Lucide at 20px, stroke 1.5"). Pro / Team keep it in their account (shared by a team); Free keeps it on this computer.',
+    inputSchema: { type: 'object', properties: { library: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'] }, size: { type: 'number', description: 'Icon size in px' }, strokeWidth: { type: 'number' }, path: { type: 'string' } } } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), unifies left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
@@ -37,6 +43,7 @@ const INSTRUCTIONS = [
   'Picker by LINE & STONE keeps the icons in this UI in one style. Keep every reply to the user short: one line, one question at most.',
   'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, use git (or the backup you made).',
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
+  'After you add or edit UI code that uses icons, call check_icons with the files you changed. If it reports problems, tell the user its summary in one line and offer to fix; if everything matches, say nothing about it. When the user states an icon style for the project, call set_style.',
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
 ].join(' ');
 
@@ -48,9 +55,15 @@ async function call(name, a = {}) {
     case 'list_categories': return listCategories();
     case 'audit_icons': return audit(a);
     case 'unify_icons': return unify(a, V);
+    case 'check_icons': return check(a, V);
+    case 'set_style': {
+      const r = await setStyle(resolve(a.path || process.cwd()), a, V);
+      return r.error ? r : { summary: `Project style saved${r.where === 'account' ? ' to your Picker account' : ' on this computer'}: ${describe(r.spec)}.` };
+    }
     case 'picker_status': {
       const r = await post('/v1/status', {}, V);
-      return { plan: r.plan || config().plan || 'free', remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+      const st = await getStyle(resolve(process.cwd()), V);
+      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };

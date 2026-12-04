@@ -10,12 +10,15 @@ Built for AI workflows. When an AI assistant writes your UI, it often mixes icon
 2. It answers in one line, for example: *Will unify 23 icon uses in 9 files to Lucide; 3 without a sure match stay as they are. Continue?*
 3. Say yes. It edits the files and tells you how to undo.
 
+After that, Picker remembers the project's icon style (library, size, stroke width). Whenever your assistant writes new UI, it checks the icons against that style and tells you in one line only if something is off.
+
 Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.
 
 ## Privacy
 
 - The project scan runs **on your computer**. Your code, file names and paths never leave it.
 - To unify, Picker sends the Picker server only: icon names, which library they come from, the target library, your licence code (stored only as a salted hash), a random install id and the Picker version.
+- The project style is kept on your computer. With Pro or Team it is also saved with your licence (only the library, size and stroke width), so your other computers and your team use the same style. Checking icons against it runs on your computer.
 - Searching and inserting LINE & STONE icons, and unlocking a purchased LINE & STONE download, work offline.
 
 ## Plans
@@ -25,7 +28,7 @@ Picker never edits your code by itself. If the project has no Git history or unc
 
 ## Tools
 
-`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `picker_status`, `picker_activate`.
+`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `check_icons` (after the assistant writes UI, checks the icons follow the project style: one library, one size, one stroke width), `set_style`, `picker_status`, `picker_activate`.
 
 ## Licences
 
