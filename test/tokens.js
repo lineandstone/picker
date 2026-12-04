@@ -39,4 +39,13 @@ const css = readFileSync(join(dir, 'src/app.css'), 'utf8');
 assert.match(css, /border-radius: 10px; padding: 16px 0\.75rem/);
 assert.equal(unifyTokens({ path: dir, target: 'lineandstone' }).changes || 0, 0, 'second run has nothing left');
 rmSync(dir, { recursive: true });
+// exam: an AI-written settings screen (see test/token-exams/settings). Checked against the before/after render.
+const ex = new URL('./token-exams/settings', import.meta.url).pathname, ep = plan(scanTokens(ex).uses, 'lineandstone', { primary: true });
+const tok = (from) => ep.changes.find((c) => c.from === from)?.token;
+assert.equal(tok('#f9fafb'), 'paper', 'page background');
+assert.equal(tok('#ffffff'), 'panel', 'cards stay lighter than the page');
+assert.equal(tok('#eef2ff'), 'stone', 'tinted banner stays visible on a card');
+assert.equal(tok('#d4d4d8'), 'line', 'an off toggle stays visible');
+assert.equal(tok('#4f46e5'), 'seal-vermilion', 'brand colour moves to the accent');
+assert.ok(ep.kept.some((k) => k.value === '#ef4444') && ep.kept.some((k) => k.value === '#fecaca'), 'danger red and its tint stay apart from the brand colour');
 console.log('tokens ok');

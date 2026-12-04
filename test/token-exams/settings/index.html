@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- Token exam: a settings screen written the way AI assistants typically write one, screen by screen,
+     without a shared palette. Expected: several near-identical greys and blues, mixed radii, off-grid spacing. -->
+<html><head><meta charset="utf-8"><title>Settings</title><link rel="stylesheet" href="style.css"></head>
+<body>
+  <header class="top"><span class="brand">Acme</span><nav><a>Overview</a><a class="on">Settings</a><a>Billing</a></nav></header>
+  <main>
+    <h1>Settings</h1>
+    <p class="sub">Manage your workspace and notifications.</p>
+    <section class="card">
+      <h2>Profile</h2>
+      <label>Name<input value="Alex Chen"></label>
+      <label>Email<input value="alex@example.com"></label>
+      <button class="primary">Save changes</button>
+    </section>
+    <section class="card alt">
+      <h2>Notifications</h2>
+      <div class="row"><span>Email me about new comments</span><span class="toggle on"></span></div>
+      <div class="row"><span>Weekly summary</span><span class="toggle"></span></div>
+      <div class="banner">Your trial ends in 5 days. <a class="link">Upgrade</a></div>
+    </section>
+    <section class="card danger-zone">
+      <h2>Danger zone</h2>
+      <p>Deleting the workspace removes all projects.</p>
+      <button class="danger">Delete workspace</button>
+    </section>
+  </main>
+</body></html>
