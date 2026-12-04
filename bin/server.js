@@ -63,13 +63,15 @@ async function call(name, a = {}) {
     case 'picker_status': {
       const r = await post('/v1/status', {}, V);
       const st = await getStyle(resolve(process.cwd()), V);
-      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
       setLicence(a.code);
       const r = await post('/v1/status', {}, V);
       if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
+      if (r.licence === 'team-full') return { summary: `This Team licence is already used on ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats; computers unused for 30 days free their place automatically.` };
+      if (r.licence === 'too-many-computers') return { summary: 'This licence code is already active on 3 computers, the most Pro allows.' };
       if (r.plan) { config().plan = r.plan; }
       return { summary: r.error ? 'Licence code saved on this computer; it will be checked next time Picker is online.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
     }
