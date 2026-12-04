@@ -1,0 +1,78 @@
+LINE & STONE Icons - free icons in this package (data/free.json)
+Copyright (c) 2026 Pin Huang, trading as LINE & STONE.
+
+The 100 free icons are under two licences. Both ask for the same credit:
+
+    Icons by LINE & STONE - lineandstoneco.com
+
+in your credits, README or about page (it does not need to appear in your
+interface). The LINE & STONE name and logo are not covered by these licences.
+Used under a paid LINE & STONE licence, the free icons need no credit.
+Summary: https://lineandstoneco.com/license/#free
+
+PART A - Essentials (50 icons): CC BY 4.0
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/  (legal code: .../by/4.0/legalcode)
+You may use, share and adapt these icons for any purpose, including commercial
+work and open-source projects, with credit and a link to the licence.
+  alert-triangle, arrow-down, arrow-left, arrow-right, arrow-up, bell, calendar, check
+  check-circle, chevron-down, chevron-left, chevron-right, chevron-up, clock, close, cloud
+  download, edit, external-link, eye, file, filter, folder, grid
+  help-circle, home, image, info, link, lock, logout, mail
+  map-pin, menu, minus, moon, more-horizontal, plus, refresh, search
+  send, settings, sliders, star, sun, trash, upload, user
+  users, x-circle
+
+PART B - the other 50 free icons: LINE & STONE Free License 1.0 (below)
+  agent-team, ai-assistant, auto-feeder, bubble-tea, cable-car, campervan, candlestick, car-sedan
+  card-chip, cat, cloud-motif, coffee, drone, earring-pearl, exoskeleton, gaiwan
+  go-live, gps-collar, graduation-cap, green-screen, guardrail, headphones, heart-rate, herbal-medicine
+  home-battery, kayak, koi, lane-keep, lighthouse, live-shopping, longevity-lock, luban-lock
+  luggage, meditation, opera-mask, product-360, reasoning, ring-light, robo-advisor, robot-arm
+  skill-tree, smart-bulb, store, teapot, telescope, tent, trophy, turntable-dj
+  wind-turbine, xiaolongbao
+
+------------------------------------------------------------------------------
+LINE & STONE Icons - Free License
+Version 1.0 - effective 2026-11-28
+
+This license is between you and Pin Huang, an independent designer based in Shanghai, China,
+trading as LINE & STONE ("we"). It covers the 100 icons in this free download ("the Icons").
+By downloading or using the Icons you accept these terms.
+
+1. What you can do
+- Use the Icons in unlimited personal and commercial projects: websites, apps, software,
+  presentations, documents, print, video and merchandise, as long as the Icons are not the
+  main design of the product.
+- Modify, recolor, resize and combine them, and use them in work you make for clients.
+- Ship them inside your compiled or bundled software, and include the specific icons your
+  project uses in its public source code.
+
+2. Attribution (required)
+Credit LINE & STONE where your project lists credits, or in its about page, footer, README or
+documentation: "Icons by LINE & STONE - lineandstoneco.com". A link is appreciated.
+Buying any paid LINE & STONE Icons license removes this requirement.
+
+3. What you cannot do
+- Resell, share, sublicense or redistribute the Icons as icons, on their own or as part of an
+  icon pack, icon font, component library, design system or asset collection, free or paid,
+  original or modified. Link to lineandstoneco.com instead.
+- Use the Icons, or anything made mainly from them, in a logo, trademark or brand mark.
+- Use the Icons to train, fine-tune or evaluate machine-learning models, or include them in
+  datasets. (Using an AI assistant to build your own project is not training.)
+- Remove this license from the download.
+
+4. Ownership
+We keep all rights in the Icons. You receive a license to use them, not ownership.
+
+5. Ending the license
+If you break these terms, the license ends automatically and you must stop using the Icons
+in new work. Work you finished while you followed these terms may stay in use.
+
+6. No warranty
+The Icons are provided "as is", without warranties of any kind. To the extent the law allows,
+we are not liable for any loss arising from their use. Nothing here limits rights you have
+under the consumer law that applies to you.
+
+7. Contact
+lineandstoneco@gmail.com - https://lineandstoneco.com/license/

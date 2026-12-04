@@ -1,0 +1,32 @@
+# Picker by LINE & STONE
+
+Built for AI workflows. When an AI assistant writes your UI, it often mixes icons from several libraries. Picker finds the mix and makes every icon come from one library: Lucide, Heroicons, Tabler, Phosphor, Feather, Material or LINE & STONE.
+
+> 1.0 beta. Install with `npx -y @lineandstone/icons-mcp@next`. The current stable release is Icon Picker 0.3.x.
+
+## How it works
+
+1. Say **"unify the icons"** to your assistant.
+2. It answers in one line, for example: *Will unify 23 icon uses in 9 files to Lucide; 3 without a sure match stay as they are. Continue?*
+3. Say yes. It edits the files and tells you how to undo.
+
+Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.
+
+## Privacy
+
+- The project scan runs **on your computer**. Your code, file names and paths never leave it.
+- To unify, Picker sends the Picker server only: icon names, which library they come from, the target library, your licence code (stored only as a salted hash), a random install id and the Picker version.
+- Searching and inserting LINE & STONE icons, and unlocking a purchased LINE & STONE download, work offline.
+
+## Plans
+
+- **Free**: search, insert icons and scan without limits; 3 unifies a month.
+- **Pro**: unlimited unifies to any library. Licence code: tell your assistant once, or enter it in the Claude Desktop extension settings.
+
+## Tools
+
+`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `picker_status`, `picker_activate`.
+
+## Licences
+
+Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result.

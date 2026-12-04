@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+// Picker by LINE & STONE — MCP server (stdio, no dependencies).
+// Keeps the icons in an AI-built UI in one style. The project scan runs on this computer;
+// only icon names, library ids, the licence code and an install id go to the Picker server.
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
+import { audit, unify } from '../lib/unify.js';
+import { config, licence, setLicence } from '../lib/config.js';
+import { post } from '../lib/api.js';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
+const V = PKG.version;
+
+const TOOLS = [
+  // ---- 0.3.x tools: names and parameters unchanged ----
+  { name: 'search_icons', description: 'Search LINE & STONE line icons by meaning (e.g. "pause the agent", "checkout basket", "low battery"). Returns names, titles, categories and whether each icon is free, licensed or locked. Always search before inserting an icon; never draw your own SVG.',
+    inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'What the icon is for, in plain words' }, category: { type: 'string', description: 'Optional category id or name, e.g. ai-and-agents' }, limit: { type: 'number', description: '1–50, default 10' } }, required: ['query'] } },
+  { name: 'get_icon', description: 'Get one LINE & STONE icon ready to paste: inline SVG, or a React / Vue component usage if the Team / Dev package is installed. Locked icons return a preview and buy link instead; do not substitute a hand-drawn icon.',
+    inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Icon name from search_icons, e.g. agent-pause' }, strokeWidth: { type: 'number', enum: [1, 1.25, 1.5], description: 'Default 1. Keep one weight per screen.' }, format: { type: 'string', enum: ['svg', 'react', 'vue'], description: 'Default: component if @lineandstone/icons-react or -vue is in package.json, else svg' }, size: { type: 'number', description: 'Pixel size, default 24' } }, required: ['name'] } },
+  { name: 'map_icons', description: 'Map icon names from another library (Lucide, Heroicons, Tabler, Phosphor, Feather, Material, react-icons) to LINE & STONE in one call. Works offline. To unify a whole project to any library, prefer unify_icons.',
+    inputSchema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Icon names as written in the code' }, library: { type: 'string', description: 'Optional: lucide, heroicons, tabler, phosphor, feather or material' } }, required: ['names'] } },
+  { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
+  // ---- Picker ----
+  { name: 'audit_icons', description: 'Scan the project on this computer and report which icon libraries it mixes (Lucide, Heroicons, Tabler, Phosphor, Feather, Material, LINE & STONE). Free and unlimited. Code never leaves the computer.',
+    inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+  { name: 'unify_icons', description: 'Make every icon in the project come from one library. Use when the user says "unify the icons", "make the icons consistent" or "switch the icons to X". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true and edit the files as described. Only icon names are sent to the Picker server, never code.',
+    inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'], description: 'Only if the user named a library. Otherwise leave empty and Picker chooses (remembered per project).' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
+  { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), unifies left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
+];
+
+const INSTRUCTIONS = [
+  'Picker by LINE & STONE keeps the icons in this UI in one style. Keep every reply to the user short: one line, one question at most.',
+  'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, use git (or the backup you made).',
+  'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
+  'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
+].join(' ');
+
+async function call(name, a = {}) {
+  switch (name) {
+    case 'search_icons': return search(a);
+    case 'get_icon': return getIcon(a);
+    case 'map_icons': return mapIcons(a);
+    case 'list_categories': return listCategories();
+    case 'audit_icons': return audit(a);
+    case 'unify_icons': return unify(a, V);
+    case 'picker_status': {
+      const r = await post('/v1/status', {}, V);
+      return { plan: r.plan || config().plan || 'free', remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+    }
+    case 'picker_activate': {
+      if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
+      setLicence(a.code);
+      const r = await post('/v1/status', {}, V);
+      if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
+      if (r.plan) { config().plan = r.plan; }
+      return { summary: r.error ? 'Licence code saved on this computer; it will be checked next time Picker is online.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
+    }
+  }
+  throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
+}
+
+const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
+async function handle(msg) {
+  const { id, method, params = {} } = msg;
+  if (id === undefined || id === null) return null;
+  try {
+    if (method === 'initialize') {
+      const v = SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : SUPPORTED[0];
+      return { jsonrpc: '2.0', id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'lineandstone-icons', title: 'Picker by LINE & STONE', version: V }, instructions: INSTRUCTIONS } };
+    }
+    if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
+    if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
+    if (method === 'tools/call') {
+      const r = await call(params.name, params.arguments || {});
+      return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(r, null, 2) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
+    }
+    return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + method } };
+  } catch (e) { return { jsonrpc: '2.0', id, error: { code: e.code || -32603, message: e.message } }; }
+}
+
+if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
+if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
+if (process.argv.includes('--check')) {
+  const u = unlockInfo();
+  console.log(`Picker by LINE & STONE ${V} · data ${INDEX.version} · ${INDEX.icons.length} icons · free ${freeCount}`);
+  console.log(u.unlocked ? `Full set unlocked: ${u.icons} icons from ${u.from}` : `Free mode. Looked in: ${u.lookedIn.join(', ')}`);
+  if (u.warning || u.problem) console.log(u.warning || u.problem);
+  process.exit(0);
+}
+let buf = ''; const pending = [];
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (chunk) => {
+  buf += chunk; let nl;
+  while ((nl = buf.indexOf('\n')) >= 0) {
+    const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+    if (!line) continue;
+    let msg; try { msg = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n'); continue; }
+    const p = (Array.isArray(msg) ? Promise.all(msg.map(handle)).then((o) => o.filter(Boolean)) : handle(msg))
+      .then((out) => { if (out && (!Array.isArray(out) || out.length)) process.stdout.write(JSON.stringify(out) + '\n'); });
+    pending.push(p);
+  }
+});
+process.stdin.on('end', () => Promise.all(pending).then(() => process.exit(0)));
