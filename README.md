@@ -25,7 +25,9 @@ Picker never edits your code by itself. If the project has no Git history or unc
 
 - **Free**: search, insert icons and scan without limits; 3 unifies a month.
 - **Pro**: unlimited unifies to any library, on up to 3 computers; your project style is saved with your licence.
-- **Team**: one shared licence code for the whole team (3 seats or more, 2 computers per seat) and one shared project style. Computers unused for 30 days free their place automatically. Licence code: tell your assistant once, or enter it in the Claude Desktop extension settings.
+- **Team**: 3 seats or more, 2 computers per seat, one shared project style. You get one licence code per seat; the whole team can use any of them, they all count together. Computers unused for 30 days free their place automatically.
+
+Licence code: tell your assistant once ("activate Picker, my licence code is …"), or enter it in the Claude Desktop extension settings.
 
 ## Tools
 
