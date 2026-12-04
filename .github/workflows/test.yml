@@ -1,0 +1,18 @@
+name: Test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Fetch Icon Picker 0.3.0 from npm (compatibility baseline)
+        run: mkdir -p .compat && cd .compat && npm pack @lineandstone/icons-mcp@0.3.0 --silent && tar xzf lineandstone-icons-mcp-0.3.0.tgz
+      - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js

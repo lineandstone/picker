@@ -1,0 +1,29 @@
+# Checks the Claude Desktop bundle with Anthropic's official mcpb validator and smoke-tests the server inside it.
+# Run by hand: Actions → Validate Claude Desktop bundle → Run workflow.
+name: Validate Claude Desktop bundle
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Build the bundle
+        run: python3 scripts/build-mcpb.py
+      - name: Official manifest check
+        run: |
+          mkdir -p x && cd x && unzip -q ../dist/lineandstone-icons.mcpb
+          npx -y @anthropic-ai/mcpb validate manifest.json
+      - name: Bundle info
+        run: npx -y @anthropic-ai/mcpb info dist/lineandstone-icons.mcpb || true
+      - name: Server inside the bundle starts and answers
+        run: |
+          cd x
+          node bin/server.js --check
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_icons","arguments":{"query":"pause the agent","limit":3}}}' | node bin/server.js | tee out.txt
+          grep -q agent-pause out.txt

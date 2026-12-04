@@ -1,3 +1,5 @@
-node_modules/
-dist/
 .DS_Store
+.compat/
+dist/
+node_modules/
+x/

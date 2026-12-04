@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lineandstone/icons-mcp",
+  "title": "Picker by LINE & STONE",
+  "description": "Keeps the icons in AI-built UIs in one style: scans locally, unifies 6 icon libraries to one.",
+  "repository": {
+    "url": "https://github.com/lineandstone/picker",
+    "source": "github"
+  },
+  "version": "1.0.0-beta.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@lineandstone/icons-mcp",
+      "version": "1.0.0-beta.1",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "PICKER_LICENSE", "description": "Optional. Your Picker or LINE & STONE licence code; you can also give it to your assistant later.", "isRequired": false, "isSecret": true, "format": "string" },
+        { "name": "LS_ICONS_DIR", "description": "Optional. Your LINE & STONE download (folder or .zip) if it is not in Downloads; found automatically otherwise.", "isRequired": false, "isSecret": false, "format": "string" }
+      ]
+    }
+  ]
+}
