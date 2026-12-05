@@ -1,0 +1,4 @@
+:root { --bg: #ffffff; --fg: #0f172a; }
+.dark { --bg: #0b1020; --fg: #e2e8f0; }
+@media (prefers-color-scheme: dark) { .panel { background: #111827; color: #e2e8f0; } }
+.panel { background: #ffffff; color: #0f172a; }
