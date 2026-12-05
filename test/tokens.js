@@ -48,4 +48,14 @@ assert.equal(tok('#eef2ff'), 'stone', 'tinted banner stays visible on a card');
 assert.equal(tok('#d4d4d8'), 'line', 'an off toggle stays visible');
 assert.equal(tok('#4f46e5'), 'seal-vermilion', 'brand colour moves to the accent');
 assert.ok(ep.kept.some((k) => k.value === '#ef4444') && ep.kept.some((k) => k.value === '#fecaca'), 'danger red and its tint stay apart from the brand colour');
-console.log('tokens ok');
+// exam: purposes. A project with a teal brand, an orange second colour and its own status colours; an AI-written
+// screen that ignored them. Intended colours stay; only real slips are reported, each with the project's colour.
+import('../lib/tokens.js').then(({ readPalette, checkColours }) => {
+  const px = new URL('./token-exams/purpose', import.meta.url).pathname, all = scanTokens(px).uses;
+  const pal = readPalette(all.filter((u) => u.file.endsWith('.css')));
+  const by = Object.fromEntries(pal.filter((p) => p.purpose).map((p) => [p.purpose, p.value]));
+  assert.deepEqual(by, { brand: '#0f766e', 'brand-2': '#ea580c', success: '#15803d', danger: '#be123c', warning: '#b45309' });
+  const got = Object.fromEntries(checkColours(all.filter((u) => u.file.endsWith('.jsx')), pal).map((i) => [i.found, [i.problem, i.want || null]]));
+  assert.deepEqual(got, { '#0d9488': ['purpose', '#0f766e'], '#ef4444': ['purpose', '#be123c'], '#16a34a': ['purpose', '#15803d'], '#7c3aed': ['new', null], '#78716d': ['near-copy', '#78716c'] });
+  console.log('tokens ok');
+});

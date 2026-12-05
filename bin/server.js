@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
-import { auditTokens, unifyTokens } from '../lib/tokens.js';
+import { auditTokens, unifyTokens, checkTokens } from '../lib/tokens.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
 import { config, licence, setLicence } from '../lib/config.js';
@@ -39,6 +39,8 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'unify_tokens', description: 'Tidy colours, corner radii and spacing to one token set. Use when the user says "unify the colours", "tidy the spacing" or "use the LINE & STONE tokens". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true; Picker edits the files itself. Then show the same screen before and after. Runs locally.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lineandstone', 'project'], description: '"project" (default) keeps this project\'s own colours and only merges the near-duplicates into them; "lineandstone" only when the user asks for the LINE & STONE tokens.' }, primary: { type: 'boolean', description: 'true when the user wants the project\'s own brand colour family moved to the token set\'s accent too' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
+  { name: 'check_tokens', description: 'Check that the colours you just wrote match this project\'s palette, by purpose (brand, second brand colour, error, warning, success, info). Call it after you add or edit UI code with colours, passing the files you changed. Intended colours are left alone; it reports near-copies, status colours that are not the project\'s, and new colours. Local: code never leaves the computer. If nothing is wrong, say nothing to the user.',
+    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you changed (relative to the project). Default: the whole project' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, refresh: { type: 'boolean', description: 'true after the user confirms a new colour is intended, so Picker re-reads and remembers the palette' } } } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), free changes left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
@@ -61,6 +63,7 @@ async function call(name, a = {}) {
     case 'audit_icons': return audit(a);
     case 'audit_tokens': return auditTokens(a);
     case 'unify_tokens': return unifyTokens(a);
+    case 'check_tokens': return checkTokens(a);
     case 'unify_icons': return unify(a, V);
     case 'check_icons': return check(a, V);
     case 'set_style': {
