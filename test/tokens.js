@@ -57,5 +57,10 @@ import('../lib/tokens.js').then(({ readPalette, checkColours }) => {
   assert.deepEqual(by, { brand: '#0f766e', 'brand-2': '#ea580c', success: '#15803d', danger: '#be123c', warning: '#b45309' });
   const got = Object.fromEntries(checkColours(all.filter((u) => u.file.endsWith('.jsx')), pal).map((i) => [i.found, [i.problem, i.want || null]]));
   assert.deepEqual(got, { '#0d9488': ['purpose', '#0f766e'], '#ef4444': ['purpose', '#be123c'], '#16a34a': ['purpose', '#15803d'], '#7c3aed': ['new', null], '#78716d': ['near-copy', '#78716c'] });
+  // more scenarios: a dark-first app, and an admin with many deliberate status colours
+  const slips = (name) => { const all = scanTokens(new URL(`./token-exams/${name}`, import.meta.url).pathname).uses; return checkColours(all.filter((u) => u.file.endsWith('.jsx')), readPalette(all.filter((u) => !u.file.endsWith('.jsx')))).map((i) => i.found).sort(); };
+  assert.deepEqual(slips('dark-first'), ['#0b0b0b', '#84cc16', '#ef4444'], 'play button colour learned from its class');
+  assert.deepEqual(slips('admin-status'), ['#2564eb', '#eab308'], 'correct status colours are not flagged');
+  assert.deepEqual(slips('tailwind-dark'), ['#0c1121', '#ef4444']);
   console.log('tokens ok');
 });

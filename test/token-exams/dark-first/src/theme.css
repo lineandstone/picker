@@ -1,0 +1,6 @@
+/* Token exam: a dark-first music app. Deliberate: lime brand, cyan second colour, dark surfaces only. */
+:root { --color-primary: #a3e635; --color-secondary: #22d3ee; --bg: #0a0a0a; --surface: #171717; --text: #fafafa; --muted: #a3a3a3; --color-error: #f87171; }
+.player { background: #171717; color: #fafafa; border-radius: 16px; padding: 16px; }
+.btn-play { background: #a3e635; color: #0a0a0a; border-radius: 9999px; }
+.track-meta { color: #a3a3a3; font-size: 14px; }
+.chip-genre { color: #22d3ee; border-radius: 9999px; font-size: 12px; }
