@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
 import { auditTokens, unifyTokens, checkTokens } from '../lib/tokens.js';
+import { proposeStyle, confirmStyle, checkStyle, fixStyle } from '../lib/spec.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
 import { config, licence, setLicence } from '../lib/config.js';
@@ -41,6 +42,14 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lineandstone', 'project'], description: '"project" (default) keeps this project\'s own colours and only merges the near-duplicates into them; "lineandstone" only when the user asks for the LINE & STONE tokens.' }, primary: { type: 'boolean', description: 'true when the user wants the project\'s own brand colour family moved to the token set\'s accent too' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
   { name: 'check_tokens', description: 'Check that the colours you just wrote match this project\'s palette, by purpose (brand, second brand colour, error, warning, success, info). Call it after you add or edit UI code with colours, passing the files you changed. Intended colours are left alone; it reports near-copies, status colours that are not the project\'s, and new colours. Local: code never leaves the computer. If nothing is wrong, say nothing to the user.',
     inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you changed (relative to the project). Default: the whole project' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, refresh: { type: 'boolean', description: 'true after the user confirms a new colour is intended, so Picker re-reads and remembers the palette' } } } },
+  { name: 'propose_style', description: 'Read this project\'s design style from its own code (icon library, colours and what each is for, spacing, corner radius per kind of element, font sizes) and draw a sample screen in that style. Use when the user starts working on a project with Picker, or says "remember our style" / "set up the design rules". Show the one-line summary and the preview, ask once whether to keep it. Pass changes to adjust one thing. Local: colour values never leave the computer.',
+    inputSchema: { type: 'object', properties: { changes: { type: 'object', description: 'Only what the user wants different, e.g. {"brand":"#0f766e"}, {"radius.button":10}, {"spacing.grid":8}, {"icon.library":"lucide"}' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+  { name: 'confirm_style', description: 'Save the proposed style as the project style after the user agreed. Writes .picker/style.json, a readable .picker/STYLE.md and a short rule in CLAUDE.md so every AI change follows it.',
+    inputSchema: { type: 'object', properties: { rule: { type: 'boolean', description: 'false if the user does not want CLAUDE.md touched' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+  { name: 'check_style', description: 'Check the project (or the files you just changed) against the confirmed project style: colours by purpose, spacing grid, corner radius per element, font sizes. Call it after every UI change. If nothing is wrong, say nothing.',
+    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+  { name: 'fix_style', description: 'Fix every place that check_style can fix (only after the user agreed). Places that need a decision are left alone.',
+    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), free changes left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
@@ -64,6 +73,10 @@ async function call(name, a = {}) {
     case 'audit_tokens': return auditTokens(a);
     case 'unify_tokens': return unifyTokens(a);
     case 'check_tokens': return checkTokens(a);
+    case 'propose_style': return proposeStyle(a);
+    case 'confirm_style': return confirmStyle(a);
+    case 'check_style': return checkStyle(a);
+    case 'fix_style': return fixStyle(a);
     case 'unify_icons': return unify(a, V);
     case 'check_icons': return check(a, V);
     case 'set_style': {

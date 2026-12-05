@@ -6,7 +6,7 @@
   "bin": { "lineandstone-icons-mcp": "bin/server.js" },
   "files": ["bin/", "lib/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt", "TRADEMARKS.md"],
   "engines": { "node": ">=18" },
-  "scripts": { "test": "node test/compat.js && node test/scan.js && node test/locate.js && node test/tokens.js" },
+  "scripts": { "test": "node test/compat.js && node test/scan.js && node test/locate.js && node test/tokens.js && node test/spec.js" },
   "keywords": ["mcp", "model-context-protocol", "icons", "lucide", "heroicons", "tabler", "phosphor", "feather", "material", "icon-consistency", "cursor", "claude", "lineandstone", "picker"],
   "homepage": "https://lineandstoneco.com/tools/mcp/",
   "repository": { "type": "git", "url": "git+https://github.com/lineandstone/picker.git" },

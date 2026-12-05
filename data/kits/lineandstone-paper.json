@@ -1,0 +1,87 @@
+{
+ "id": "lineandstone-paper",
+ "title": "LINE & STONE Paper",
+ "free": true,
+ "source": "line-and-stone-tokens.json v1.3.0",
+ "note": "Base kit, free as a recommendation. Full style kits (icons + colours + tokens) are sold as LINE & STONE packs.",
+ "assets": [
+  {
+   "asset_type": "color",
+   "name": "brand-2",
+   "value": "#d9a637",
+   "purpose": "brand-2",
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "brand",
+   "value": "#b23a2b",
+   "purpose": "brand",
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "text",
+   "value": "#2a1f18",
+   "purpose": null,
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "surface",
+   "value": "#f6efe3",
+   "purpose": null,
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "text-muted",
+   "value": "#6b5e52",
+   "purpose": null,
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "surface-shade",
+   "value": "#fbf7f0",
+   "purpose": null,
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "color",
+   "name": "border",
+   "value": "#e2d5c0",
+   "purpose": null,
+   "mode": "light",
+   "uses": 0
+  },
+  {
+   "asset_type": "spacing",
+   "grid": 4,
+   "scale": [
+    4,
+    8,
+    12,
+    16,
+    24,
+    32
+   ]
+  },
+  {
+   "asset_type": "radius",
+   "default": 10,
+   "components": {
+    "button": 10,
+    "input": 8,
+    "card": 24,
+    "badge": 9999
+   }
+  }
+ ]
+}
