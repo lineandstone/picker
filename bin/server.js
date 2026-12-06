@@ -67,7 +67,7 @@ async function call(name, a = {}) {
   switch (name) {
     case 'search_icons': await engine(V).catch(() => null); return search(a);
     case 'get_icon': return getIcon(a);
-    case 'map_icons': try { await engine(V); } catch { return { error: 'offline', summary: 'Picker needs to be online to look up icon names. Nothing was changed.' }; } return mapIcons(a);
+    case 'map_icons': try { await engine(V); } catch { return { error: 'offline', summary: 'Picker could not reach its server to look up icon names. Nothing was changed.', fix: 'If the AI tool runs in a sandbox with limited internet (a cloud coding session), allow picker-api.lineandstoneco.com in its network settings.' }; } return mapIcons(a);
     case 'list_categories': return listCategories();
     case 'audit_icons': return audit(a);
     case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch { return OFFLINE; }
