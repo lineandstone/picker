@@ -45,4 +45,11 @@ assert.ok(u.changes && u.changes.length, 'icon changes'); {
   assert.match((await tool('undo', {})).summary, /icon unify/); await tool('undo', { confirm: true });
   assert.equal(readFileSync(join(D, f), 'utf8'), before);
 }
+// 5. one change from the page: "Picker, undo the change in new.css line 1"
+writeFileSync(join(D, 'one.css'), '.o{color:#2b1f18}\n.p{color:#2a1f18}\n'); await tool('fix_style', {});
+assert.equal(readFileSync(join(D, 'one.css'), 'utf8'), '.o{color:#2a1f18}\n.p{color:#2a1f18}\n');
+assert.match((await tool('undo', { file: 'one.css', line: 1 })).summary, /^Will put one.css line 1 back from #2a1f18 to #2b1f18/);
+await tool('undo', { file: 'one.css', line: 1, confirm: true });
+assert.equal(readFileSync(join(D, 'one.css'), 'utf8'), '.o{color:#2b1f18}\n.p{color:#2a1f18}\n');
+assert.match((await tool('undo', { file: 'one.css', line: 2 })).summary, /no recorded change/);
 p.kill(); console.log('undo OK');

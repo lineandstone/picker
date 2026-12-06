@@ -108,6 +108,7 @@ header.bar .wrap{display:flex;align-items:center;gap:16px;height:64px}
 </head><body>
 
 .k-colour{color:#284672}
+.undo1{font-size:12.5px;color:var(--muted);margin:2px 0 6px 44px;display:inline-block}.crow .undo1{margin:0}.undo1:hover{color:var(--ink)}
 .code{display:grid;gap:8px}
 .crow{border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line);background:#fff}
 .crow header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;font-size:13px;color:var(--muted)}
@@ -167,7 +168,7 @@ if (S.length) {
   <div><ol class="list" id="list"></ol><p class="side-note">Showing the top of each page. ${after ? d.counts.fixed : nb} places across the project.</p></div></div></section>`;
 } else if (d.fixed.length && d.fixed.some((c) => c.before || c.after)) {
   // no screens (the app was not running): the changed lines, before and after
-  h += `<section class="viewer"><div class="code">${d.fixed.slice(0, 40).map((c) => `<div class="crow"><header><span class="dot ${kc(c.kind)}"></span><code>${esc(c.file)}:${c.line}</code> ${sw(c.from)}<code>${esc(c.from)}</code> → ${sw(c.to)}<code>${esc(c.to)}</code></header>${c.before || c.after ? `<div class="pair"><pre>${esc(c.before)}</pre><pre>${esc(c.after)}</pre></div>` : ''}</div>`).join('')}</div>${d.fixed.length > 40 ? `<p class="more">and ${d.fixed.length - 40} more, all in .picker/CHANGES.md</p>` : ''}</section>`;
+  h += `<section class="viewer"><div class="code">${d.fixed.slice(0, 40).map((c) => `<div class="crow"><header><span class="dot ${kc(c.kind)}"></span><code>${esc(c.file)}:${c.line}</code> ${sw(c.from)}<code>${esc(c.from)}</code> → ${sw(c.to)}<code>${esc(c.to)}</code>${d.applied ? `<span class="sp"></span><a href="#" class="undo1" data-say="Picker, undo the change in ${esc(c.file)} line ${c.line}">Undo this change</a>` : ''}</header>${c.before || c.after ? `<div class="pair"><pre>${esc(c.before)}</pre><pre>${esc(c.after)}</pre></div>` : ''}</div>`).join('')}</div>${d.fixed.length > 40 ? `<p class="more">and ${d.fixed.length - 40} more, all in .picker/CHANGES.md</p>` : ''}</section>`;
 }
 
 // fix call to action (checks only)
@@ -189,7 +190,7 @@ h += `<div class="foot"><span>${after || d.tool === 'unify_icons' ? 'Changed you
 main.innerHTML = h;
 
 // copy-to-assistant buttons (a page on this computer cannot call the assistant itself)
-main.addEventListener('click', async (e) => { const b = e.target.closest('[data-say]'); if (!b) return; const t = b.dataset.say; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {}
+main.addEventListener('click', async (e) => { const b = e.target.closest('[data-say]'); if (!b) return; e.preventDefault(); const t = b.dataset.say; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch {}
   const n = document.createElement('span'); n.className = 'copied'; n.textContent = ok ? 'Copied. Paste it to your assistant.' : 'Tell your assistant: ' + t; b.after(n); setTimeout(() => n.remove(), 4000); });
 if (!S.length) return;
 
@@ -205,7 +206,7 @@ function draw() {
   p.marks.forEach((m, i) => { const r = useB ? m.b : m.a; const k = document.createElement('button'); k.type = 'button'; k.className = 'mk ' + kc(m.kind);
     k.style.cssText = `left:${r[0] / p.w * 100}%;top:${r[1] / p.h * 100}%;width:${r[2] / p.w * 100}%;height:${r[3] / p.h * 100}%`;
     k.innerHTML = `<span><em>${i + 1}</em></span>`; k.setAttribute('aria-label', `${i + 1}. ${lab(m)}`); k.dataset.i = i; mks.appendChild(k);
-    const li = document.createElement('li'); li.innerHTML = `<button type="button" class="${kc(m.kind)}" data-i="${i}"><span class="no"><em>${i + 1}</em></span><span class="txt">${esc(lab(m))}</span></button>`; list.appendChild(li); });
+    const li = document.createElement('li'); li.innerHTML = `<button type="button" class="${kc(m.kind)}" data-i="${i}"><span class="no"><em>${i + 1}</em></span><span class="txt">${esc(lab(m))}</span></button>${after && m.file ? `<a href="#" class="undo1" data-say="Picker, undo the change in ${esc(m.file)} line ${m.line}">Undo this change</a>` : ''}`; list.appendChild(li); });
   if (!p.marks.length) list.innerHTML = '<li class="side-note">No places on the top of this page.</li>';
   $$('.tabs button').forEach((b, i) => b.setAttribute('aria-selected', i === cur)); vis();
 }
