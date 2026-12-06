@@ -17,6 +17,7 @@ import { checkUi, asText } from '../lib/checkui.js';
 import { writeReport, fromIcons, openReport } from '../lib/report.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 import { begin, end, keep, undo } from '../lib/undo.js';
+import { logRun, logStyle, log as logEvent } from '../lib/timeline.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -90,6 +91,7 @@ async function reported(a, tool, run, { applied = true, before = null, screens: 
   let r; try { r = await run(); } finally { end(r && r.summary); }
   if (!r || r.error || !r.report) return r;
   const { report, ...rest } = r;
+  try { if (tool === 'check_ui' ? report.review.length : true) logRun(root, tool, report); } catch {}
   let screens = [];
   if (app) {
     const items = (tool === 'check_ui' ? report.review : report.fixed).map(labelled);
@@ -110,8 +112,8 @@ async function call(name, a = {}) {
     case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch { return OFFLINE; }
     case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
     case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
-    case 'confirm_style': try { const e = await engine(V); begin(resolve(a.path || process.cwd()), 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } return r; } catch { return OFFLINE; }
-    case 'undo': return undo(a);
+    case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} return r; } catch { return OFFLINE; }
+    case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
     case 'fix_style': try { const e = await engine(V); return await reported(a, 'fix_style', () => e.fixStyle(a), { before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
@@ -120,6 +122,7 @@ async function call(name, a = {}) {
     case 'check_ui': { const app = a.app ? appOf(a) : null; return checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); }
     case 'set_style': {
       const r = await setStyle(resolve(a.path || process.cwd()), a, V);
+      if (!r.error) try { logEvent(resolve(a.path || process.cwd()), 'learn', { tool: 'set_style', places: 1, by_kind: { icon: 1 } }); } catch {}
       return r.error ? r : { summary: `Project style saved${r.where === 'account' ? ' to your Picker account' : ' on this computer'}: ${describe(r.spec)}.` };
     }
     case 'picker_status': {
@@ -177,7 +180,7 @@ if (process.argv[2] === 'check') {
   const { changedFiles } = await import('../lib/checkui.js');
   const files = changedFiles(root);
   if (!files || !files.length) process.exit(0); // no Git or no UI change: nothing to do
-  const r = await checkUi({ path: root, files }, V).catch(() => null);
+  const r = await checkUi({ path: root, files, auto: true }, V).catch(() => null);
   if (!r || r.repeat || (r.ok && !r.ask && !r.team)) process.exit(0);
   process.stderr.write('Picker: ' + asText(r) + '\n'); process.exit(2);
 }

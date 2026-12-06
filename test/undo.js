@@ -53,3 +53,10 @@ await tool('undo', { file: 'one.css', line: 1, confirm: true });
 assert.equal(readFileSync(join(D, 'one.css'), 'utf8'), '.o{color:#2b1f18}\n.p{color:#2a1f18}\n');
 assert.match((await tool('undo', { file: 'one.css', line: 2 })).summary, /no recorded change/);
 p.kill(); console.log('undo OK');
+// the timeline: one line per piece of work, numbers and types only for sync
+const { read, toSync } = await import('../lib/timeline.js');
+const T = read(D), types = T.map((e) => e.type);
+assert.ok(types.includes('style') && types.includes('fix') && types.includes('undo') && types.includes('unify'), types.join(','));
+const fx = T.find((e) => e.type === 'fix'); assert.ok(fx.places >= 1 && fx.by_kind.color >= 1 && fx.files.includes('new.css'));
+const sy = JSON.stringify(toSync(T)); assert.ok(!sy.includes('new.css') && !sy.includes('#2'), 'sync has no file names or values');
+console.log('timeline OK', types.join(' '));
