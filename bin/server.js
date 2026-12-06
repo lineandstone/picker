@@ -49,7 +49,9 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'fix_style', description: 'Fix every place that check_style can fix (only after the user agreed). Places that need a decision are left alone.',
     inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
-  { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), free changes left this month, whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
+    inputSchema: { type: 'object', properties: { kit: { type: 'string', description: 'Kit id from propose_style\'s recommended list' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } }, required: ['kit'] } },
+  { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
 ];
@@ -76,6 +78,7 @@ async function call(name, a = {}) {
     case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
     case 'confirm_style': try { return (await engine(V)).confirmStyle(a); } catch { return OFFLINE; }
     case 'check_style': try { return (await engine(V)).checkStyle(a); } catch { return OFFLINE; }
+    case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
     case 'fix_style': try { return (await engine(V)).fixStyle(a); } catch { return OFFLINE; }
     case 'unify_icons': return unify(a, V);
     case 'check_icons': return check(a, V);
@@ -86,7 +89,7 @@ async function call(name, a = {}) {
     case 'picker_status': {
       const r = await post('/v1/status', {}, V);
       const st = await getStyle(resolve(process.cwd()), V);
-      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), remaining: r.remaining ?? null, licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };

@@ -11,7 +11,7 @@ manifest = {
   "display_name": "Picker by LINE & STONE",
   "version": pkg["version"],
   "description": "Keeps the icons in your AI-built UI in one style. Built for AI workflows.",
-  "long_description": "Ask your assistant to unify the icons: Picker scans your project on your computer, finds where Lucide, Heroicons, Tabler, Phosphor, Feather, Material and LINE & STONE icons are mixed, and switches them to the one library you choose. It shows one summary line first and changes nothing until you say yes. Your code never leaves your computer; only icon names go to the Picker server. Searching and inserting LINE & STONE icons works offline as before. Free: unlimited scans and checks, up to 20 changes a month.",
+  "long_description": "Ask your assistant to unify the icons: Picker scans your project on your computer, finds where Lucide, Heroicons, Tabler, Phosphor, Feather, Material and LINE & STONE icons are mixed, and switches them to the one library you choose. It shows one summary line first and changes nothing until you say yes. Your code never leaves your computer; only icon names go to the Picker server. Searching and inserting LINE & STONE icons works offline as before. Free: unlimited scans and checks; fixing is Picker Pro.",
   "author": {"name": "LINE & STONE", "email": "lineandstoneco@gmail.com", "url": "https://lineandstoneco.com"},
   "homepage": "https://lineandstoneco.com/tools/mcp/",
   "repository": {"type": "git", "url": "https://github.com/lineandstone/picker"},
@@ -39,7 +39,7 @@ manifest = {
     {"name": "get_icon", "description": "Get one icon as SVG or React / Vue code"},
     {"name": "map_icons", "description": "Map other libraries' icon names to LINE & STONE"},
     {"name": "list_categories", "description": "List categories and what is unlocked"},
-    {"name": "picker_status", "description": "Plan, free changes left this month, licence state"},
+    {"name": "picker_status", "description": "Plan and licence state"},
     {"name": "picker_activate", "description": "Save your licence code on this computer"}
   ],
   "keywords": ["icons", "consistency", "design system", "lucide", "heroicons", "tabler", "phosphor", "material", "react", "vue"],

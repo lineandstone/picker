@@ -25,8 +25,8 @@ Full policy: https://lineandstoneco.com/legal/privacy/#picker
 
 ## Plans
 
-- **Free**: search, insert, scan and check icons without limits; fix up to 20 changes a month (each icon replaced in one place counts as one change).
-- **Pro**: unlimited, to any library, on up to 3 computers; your project style is saved with your licence.
+- **Free**: search and insert icons, scan and check icons, colours and spacing without limits. Picker shows what is out of style; fixing it is Pro.
+- **Pro**: remembers your project style and checks and fixes every change against it: icons, colours, spacing, corners and font sizes. Any library, up to 3 computers.
 - **Team**: 3 seats or more, 2 computers per seat, one shared project style. You get one licence code per seat; the whole team can use any of them, they all count together. Computers unused for 30 days free their place automatically.
 
 Licence code: tell your assistant once ("activate Picker, my licence code is …"), or enter it in the Claude Desktop extension settings.
