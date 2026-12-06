@@ -59,6 +59,8 @@ assert.equal((await post('undo', { undo_id: k.undo_id })).ok, false, 'twice does
 // 6. fix all (Pro): a new report to show
 const f = await post('fix', {});
 assert.ok(f.ok && f.reload && /^http:\/\/127\.0\.0\.1:47699\//.test(f.page), JSON.stringify(f));
+const res = JSON.parse(readFileSync(join(D, '.picker/report.json'), 'utf8')).result;
+assert.ok(res && res.fixed === 1 && res.from === 1 && res.to === 0 && res.failed[0].reason === 'no-suggestion' && res.undo_id, JSON.stringify(res));
 assert.equal(readFileSync(join(D, 'new.css'), 'utf8'), '.n{color:#2a1f18}\n.m{color:#0055ff}\n');
 const tl = readFileSync(join(D, '.picker/timeline.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 assert.ok(tl.some((e) => e.tool === 'page' && e.type === 'learn') && tl.some((e) => e.tool === 'page' && e.type === 'fix') && tl.filter((e) => e.tool === 'page' && e.type === 'undo').length === 2);
@@ -89,4 +91,9 @@ writeFileSync(join(D, 'three.css'), '.r{color:#2b1f18}\n.s{color:#2b1f18}\n'); a
 assert.ok((await post('decide', { file: 'three.css', line: 1, kind: 'color', value: '#2b1f18', choice: 'keep' })).ok);
 assert.ok((await post('fix', {})).ok);
 assert.equal(readFileSync(join(D, 'three.css'), 'utf8'), '.r{color:#2b1f18}\n.s{color:#2a1f18}\n', 'Fix all keeps the Keep and fixes the rest');
+// 10. Undo all on the success page: the whole fix goes back and a fresh page comes with it
+const lastFix = JSON.parse(readFileSync(join(D, '.picker/report.json'), 'utf8')).result;
+const ua = await post('undo', { undo_id: lastFix.undo_id });
+assert.ok(ua.ok && /^http:/.test(ua.page), JSON.stringify(ua));
+assert.equal(readFileSync(join(D, 'three.css'), 'utf8'), '.r{color:#2b1f18}\n.s{color:#2b1f18}\n');
 p.kill(); console.log('live OK');

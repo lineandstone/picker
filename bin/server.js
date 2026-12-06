@@ -84,13 +84,13 @@ function appOf(a) {
   if (a.app && url === a.app) setProject(root, { app: a.app });
   return url ? { url, pages: a.pages } : null;
 }
-async function reported(a, tool, run, { applied = true, before = null, screens: shoot = true } = {}) {
+async function reported(a, tool, run, { applied = true, before = null, screens: shoot = true, extra = null } = {}) {
   const root = resolve(a.path || process.cwd()), app = shoot ? appOf(a) : null, rid = newRun();
   // screens before the change, with where each place to change is
   let cap = null;
   if (app && before) { const items = await before().catch(() => []); cap = await captureBefore(root, app, items, rid).catch(() => null); }
   begin(root, tool);
-  let r; try { r = await run(); } finally { end(r && r.summary); }
+  let r, undoId = null; try { r = await run(); } finally { undoId = end(r && r.summary); }
   if (!r || r.error || !r.report) return r;
   const { report, ...rest } = r;
   try { if (tool === 'check_ui' ? report.review.length : true) logRun(root, tool, report, `report-${rid}.html`); } catch {}
@@ -99,12 +99,18 @@ async function reported(a, tool, run, { applied = true, before = null, screens: 
     const items = (tool === 'check_ui' ? report.review : report.fixed).map(labelled);
     screens = tool === 'check_ui' ? await captureNow(root, app, items, rid).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
   }
-  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid });
-  return w ? { ...rest, beforeAfter: await live(root, w.url), ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
+  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid, extra: extra ? await extra(report, undoId) : null });
+  return w ? { ...rest, ...(a._page && undoId ? { undo_id: undoId } : {}), beforeAfter: await live(root, w.url), ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
 }
 
+// After Fix on the page: what the success page shows (fixed, what is left and why). Local numbers only.
+function fixResult(e, a, open0, report, undoId) {
+  const after = e.checkStyle(a).report?.review || [], same = (x, y) => x.file === y.file && x.kind === y.kind && String(x.value).toLowerCase() === String(y.value).toLowerCase();
+  const failed = after.map((i) => ({ file: i.file, line: i.line, kind: i.kind, value: i.value, reason: i.suggest ? 'moved' : 'no-suggestion' }));
+  return { result: { from: open0.filter((i) => i.suggest).length, to: after.filter((i) => i.suggest).length, fixed: report.fixed.length, files: new Set(report.fixed.map((c) => c.file)).size, left_as_is: (report.kept || []).filter((k) => k.group === 'yours').length, undo_id: undoId, failed } };
+}
 // The page's buttons act directly (lib/live.js): the link goes to Picker's own local address while Picker runs.
-const LIVE = actions({ engine: () => engine(V), fixAll: async (root) => { const r = await call('fix_style', { path: root }); return { ...r, page: r.beforeAfter || null }; } });
+const LIVE = actions({ engine: () => engine(V), fixAll: async (root) => { const r = await call('fix_style', { path: root, _page: true }); return { ...r, page: r.beforeAfter || null }; }, recheck: async (root) => (await call('check_style', { path: root })).beforeAfter || null });
 async function live(root, fileUrl, page = 'report.html') {
   if (!fileUrl || process.env.PICKER_NO_LIVE) return fileUrl;
   if (!(await startLive(LIVE))) return fileUrl;
@@ -126,7 +132,7 @@ async function call(name, a = {}) {
     case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
-    case 'fix_style': try { const e = await engine(V); return await reported(a, 'fix_style', () => e.fixStyle(a), { before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
+    case 'fix_style': try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
     case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
     case 'check_ui': { const app = a.app ? appOf(a) : null; const r = await checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); if (r.beforeAfter) r.beforeAfter = await live(resolve(a.path || process.cwd()), r.beforeAfter); return r; }

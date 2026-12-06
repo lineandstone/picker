@@ -204,12 +204,29 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .pat > summary .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}.pat > summary .cnt{font-size:13px;color:var(--muted);white-space:nowrap}
 .pat > summary .ra{padding:0}.pat .rows{margin-left:22px}.pat.done > summary .ch{opacity:.62}
 @media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
-.fixbar[hidden]{display:none!important}
+.fixbar[hidden],.fixbar .cf[hidden]{display:none!important}
 
 .ra button[data-a=keep]{min-width:56px}.ra button[data-a=change],.ra .ph{min-width:72px;display:inline-block}.ra .ph{height:1px}
 .pat > summary .cnt{min-width:112px;text-align:right}
 @media (max-width:560px){.ra .ph{display:none}.pat > summary .cnt{min-width:0}}
 .ra{min-width:134px;justify-content:flex-end}@media (max-width:560px){.ra{min-width:0;justify-content:flex-start}}
+
+/* right after Fix: the high point */
+.done-hero{padding:72px 0 48px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.done-hero .big{justify-content:center;font-size:clamp(80px,13vw,152px)}.done-hero .big s{animation:dh-from .6s ease both}.done-hero .big .to{animation:dh-in .5s ease .5s both}.done-hero .big .nw{animation:dh-in .6s ease .8s both}
+.done-hero .big .star{animation:dh-star .9s cubic-bezier(.2,1.6,.4,1) 1.2s both}
+.done-hero .instyle{font:italic 400 clamp(32px,4vw,44px)/1.1 var(--serif);margin:18px 0 0;animation:dh-in .6s ease 1.4s both}
+.done-hero .lead{margin:14px auto 0;text-align:center;animation:dh-in .6s ease 1.5s both}
+.done-hero .dacts{display:flex;align-items:center;gap:20px;margin-top:28px;flex-wrap:wrap;justify-content:center;animation:dh-in .6s ease 1.6s both}
+.done-hero .big-share{height:44px;padding:0 18px;font-size:15px}.done-hero .lnk{border:0;background:none;padding:0;font:600 14px Inter,system-ui,sans-serif;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}.done-hero a.lnk{text-decoration:none;color:var(--ink)}.done-hero .lnk:hover{color:var(--ink)}
+.done-hero.none .big{color:var(--faint)}.done-hero.undone .big{opacity:.4}
+@keyframes dh-in{from{opacity:0;transform:translateY(8px)}}@keyframes dh-from{from{opacity:0}}@keyframes dh-star{from{opacity:0;transform:scale(.2) rotate(-30deg)}}
+@media (prefers-reduced-motion:reduce){.done-hero *{animation:none!important}}
+.notdone{max-width:720px;margin:0 auto 40px;border:1px solid var(--line);border-radius:16px;padding:20px 24px}.notdone h2{font:500 22px/1.2 var(--serif);margin:0 0 12px}
+.notdone .why{border-top:1px solid var(--line);padding:12px 0}.notdone .why:first-of-type{border-top:0}.notdone .why p{margin:0}.notdone .why p span{color:var(--muted);font-size:13px;margin-left:6px}.notdone .w{color:var(--muted);font-size:14px;margin-top:2px!important}
+.notdone .at{margin-top:6px!important;font-size:12.5px;color:var(--muted)}.notdone .at code{font-size:12px;background:var(--soft);padding:2px 6px;border-radius:6px;color:var(--ink)}
+.notdone .say{margin-top:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;height:32px;padding:0 12px;cursor:pointer;font-size:13px;font-weight:600}
+.done-hero .big-share span{display:inline!important}.done-hero .big-share{padding:0 18px!important}
 </style>
 </head>
 <body>
@@ -259,7 +276,22 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const kinds = kindsT || (Object.keys(byKind).length
     ? `<ul class="kinds" aria-label="By kind">${KINDS.filter((k) => byKind[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${(byKind[k] / maxK) * 100}"></b></span><span class="n">${byKind[k]}</span></li>`).join('')}</ul>`
     : `<p class="allgood">${STAR}Nothing to change.</p>`);
-  const hero = `<section class="hero"><div><p class="eb">${esc(eyebrow)}</p><h1 class="big">${bigHtml || big.toLocaleString('en') + (big === 0 || (C.fixed && d.applied) ? STAR : '')}</h1><p class="lead">${lead}</p>${note}</div>${kinds}</section>`;
+  const RS = d.result || null;
+  const SB = T ? sum(T.before) : (C.fixed || 0), SA = T ? sum(T.after) : 0;
+  const canShare = d.applied && (SB - SA) >= 5 && SA <= SB / 2;
+  const canShareNow = RS && RS.fixed && (d.moment ? true : canShare);
+  const WHY = { moved: ['Changed since the check', 'The code moved after Picker looked. Run a check again and they will show up here.'], 'no-suggestion': ['No value in your style', 'Nothing in your style is close enough. Leave them, or change them yourself.'], 'read-only': ['Couldn’t write the file', 'The file is read-only or locked by another program.'], 'ask-assistant': ['Icons go through your assistant', 'Swapping an icon also changes imports, so your assistant does it.'], error: ['Something went wrong', 'Nothing was changed in these places.'] };
+  const notDone = (fl) => { if (!fl || !fl.length) return ''; const g = {}; for (const x of fl) (g[x.reason] = g[x.reason] || []).push(x);
+    return `<section class="notdone"><h2>${plural(fl.length, 'place')} ${fl.length === 1 ? 'wasn’t' : 'weren’t'} changed</h2>${Object.entries(g).map(([r, xs]) => { const [t, why] = WHY[r] || WHY.error; const say = xs.find((x) => x.say);
+      return `<div class="why"><p><b>${t}</b> <span>${plural(xs.length, 'place')}</span></p><p class="w">${esc(xs[0].summary || why)}</p><p class="at">${xs.slice(0, 4).map((x) => `<code>${esc(x.file.split('/').pop())}${x.line ? ':' + x.line : ''}</code>`).join(' ')}${xs.length > 4 ? ` and ${xs.length - 4} more` : ''}</p>${say ? `<button type="button" class="say" data-say="${esc(say.say)}">Copy the line for your assistant</button>` : ''}</div>`; }).join('')}</section>`; };
+  const resultHero = () => { const n = RS.fixed || 0, all = n > 0 && (RS.to || 0) === 0, none = n === 0, left = RS.left_as_is || 0;
+    const files = RS.files ? ` in ${plural(RS.files, 'file')}` : '';
+    const big = none ? `${Number(RS.from || 0).toLocaleString('en')}` : `<s>${Number(RS.from).toLocaleString('en')}</s><span class="to">→</span><span class="nw">${Number(RS.to || 0).toLocaleString('en')}</span>${all ? STAR : ''}`;
+    const say = none ? 'Nothing was changed.' : all ? 'In style.' : 'Almost in style.';
+    const lead = none ? `Your files are as they were. See why below.` : `<b>${plural(n, 'place')} fixed${files}.</b>` + (RS.to ? ` ${plural(RS.to, 'place')} couldn’t be changed, see why below.` : '') + (left ? ` ${plural(left, 'place')} left as is, on purpose.` : '');
+    return `<section class="done-hero${all ? ' all' : ''}${none ? ' none' : ''}"><p class="eb">${none ? 'Not fixed' : 'Just now'}</p><h1 class="big">${big}</h1><p class="instyle">${say}</p><p class="lead">${lead}</p>
+      <div class="dacts">${canShareNow ? '<button type="button" class="share big-share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share this</span></button>' : ''}${!none && RS.undo_id ? '<button type="button" class="lnk" id="undoAll">Undo all</button>' : ''}${d.timeline ? `<a class="lnk" href="${esc(d.timeline)}">See the whole project →</a>` : ''}</div></section>${notDone(RS.failed)}`; };
+  const hero = RS ? resultHero() : `<section class="hero"><div><p class="eb">${esc(eyebrow)}</p><h1 class="big">${bigHtml || big.toLocaleString('en') + (big === 0 || (C.fixed && d.applied) ? STAR : '')}</h1><p class="lead">${lead}</p>${note}</div>${kinds}</section>`;
 
   // screens (user's own, side by side)
   const scr = screens.length ? `<section class="screens" aria-label="Your screens"><div class="sbar"><h2>Your screens</h2><div class="pills" role="tablist">${screens.map((s, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-i="${i}">${esc(s.name)}</button>`).join('')}</div></div>
@@ -294,9 +326,8 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const showFix = review.length && (f.url || ((f.say || LIVE) && (d.tool === 'check_ui' || !d.applied)));
   const fixbar = showFix ? `<div class="fixbar"><div class="in"><p>${f.url ? `Picker can fix ${plural(C.review, 'place')} for you.<small>Pro fixes them in your code, and shows you each change first.</small>` : `Ready to fix ${plural(C.review, 'place')}?<small>${LIVE ? `${plural(new Set(review.map((r) => r.file)).size, 'file')} will change. You can undo any of it.` : `Copy this, then paste it to your assistant: “${esc(f.say)}”`}</small>`}</p>${f.url ? `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || 'Fix with Pro')}</a>` : `<button class="btn" type="button" id="fix">${LIVE ? '' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`}${esc(LIVE ? `Fix ${plural(C.review, 'place')}` : f.label || 'Fix these')}</button>`}</div></div>` : '';
 
-  const SB = T ? sum(T.before) : (C.fixed || 0), SA = T ? sum(T.after) : 0;
-  const canShare = d.applied && (SB - SA) >= 5 && SA <= SB / 2;
-  const shareBtn = canShare ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share result</span></button>` : '';
+
+  const shareBtn = canShare && !RS ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share result</span></button>` : '';
   app.innerHTML = bar(`${d.project ? `<span class="when mono" style="font-size:12.5px">${esc(d.project)}</span>` : ''}<span class="when">${esc(when)}</span>${d.timeline ? `<a class="tlink" href="${esc(d.timeline)}">This project</a>` : ''}<span class="plan ${d.plan === 'pro' || d.plan === 'team' ? 'pro' : ''}">${esc(d.plan || 'free')}</span>${shareBtn}`) + (!LIVE && (review.length || (d.applied && fixed.length)) ? `<div class="offl"><div class="wrap"><p>To use the buttons on this page, run <code>${NPX}</code> in the project folder.</p><button type="button" id="npx">Copy</button></div></div>` : '') + `<main class="wrap">${hero}${scr}${lists.replace('<div class="foot">', fixbar + '<div class="foot">')}</main>`;
   document.title = `${TOOL[d.tool] || 'Picker report'} · Picker`;
 
@@ -374,6 +405,12 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     for (const fl of j.failed || []) { const k = byKey.get(fl.key); if (k && fl.summary) rowNote(k, esc(fl.summary)); }
     const n = (j.done || []).length;
     syncGroup(grp); if (!n && j.summary) rowNote(box, esc(j.summary)); }
+  // undo the whole fix
+  const ua = $('#undoAll'); if (ua) ua.addEventListener('click', async () => { if (!LIVE) { offl(); return; } ua.disabled = true; ua.textContent = 'Undoing…';
+    const j = await call('/undo', { undo_id: RS.undo_id }); if (j.ok && j.page) { location.href = j.page; return; }
+    if (j.ok) { const h = $('.done-hero'); h.classList.add('undone'); $('.instyle', h).textContent = 'Undone.'; $('.lead', h).innerHTML = '<b>Your files are back as they were.</b>'; ua.remove(); return; }
+    ua.disabled = false; ua.textContent = 'Undo all'; });
+  $$('.notdone .say').forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.say); b.textContent = 'Copied. Paste it to your assistant.'; } catch { b.textContent = 'Say: ' + b.dataset.say; } }));
   // a reload shows what was already clicked
   if (LIVE && LV.decided) { const paint = () => $$('#panel .ra, #panel .undo').forEach((box) => { const v = LV.decided[key(box)]; if (v && !box.dataset.state) mark(box, v); });
     new MutationObserver(paint).observe($('#panel'), { childList: true }); paint(); }
