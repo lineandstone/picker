@@ -500,6 +500,84 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     $q('#bsave').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg(theme)], { type: 'image/svg+xml' })); a.download = `picker-badge-${theme}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
     paint();
   }
+  // ---- share card v2: drawn in the user's own style (STYLE.md colours, fonts, corners). Picker only signs the corner.
+  // Share card drawn in the user's own style (colours, fonts, corners from STYLE.md). Picker only signs the corner.
+  // styleCard(ctx, W, H, o): o = { style, moment, head, before, after, mark }
+  //   style:  { bg, surface, text, muted, accent, onAccent, font, heading, radius, dark, swatches[] }
+  //   moment: { kind: 'first' | 'launch' | 'streak', days? }
+  //   head:   { from, to, label } or { big, label } (streak)
+  function styleCard(c, W, H, o) {
+    const S = o.style, portrait = H > W, P = portrait ? 80 : 88;
+    const F = (w, px, fam) => `${w} ${px}px ${fam}`;
+    const T = (t, x, y, font, col, al = 'left', ls = '0px') => { c.font = font; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'alphabetic'; c.letterSpacing = ls; c.fillText(t, x, y); const w = c.measureText(t).width; c.letterSpacing = '0px'; return w; };
+    const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
+    c.fillStyle = S.bg; c.fillRect(0, 0, W, H);
+    const R = Math.min(28, Math.max(2, (S.radius || 12) * 1.25));
+    // the moment, in their accent
+    const MOM = { first: 'First pass, in style', launch: 'Launch day, in style', streak: `${o.moment.days} days, in style` };
+    T(MOM[o.moment.kind].toUpperCase(), P, P + 20, F(600, 19, S.font), S.accent, 'left', '3px');
+    // the headline: the most telling change, in their heading font
+    const hx = P, hy = portrait ? P + 230 : P + 250; let px = portrait ? 190 : 200;
+    const HW = S.headingWeight || 600, maxW = portrait ? W - P * 2 : 640;
+    // numbers in their body font (lining figures read clearly); words in their heading font
+    const NF = (sz) => F(S.numWeight || 500, sz, S.font);
+    if (o.head.big != null) { const [num, ...rest] = String(o.head.big).split(' '), word = rest.join(' ');
+      c.font = NF(px); let w = c.measureText(num + ' ').width; c.font = F(HW, px, S.heading); w += c.measureText(word).width; const k = Math.min(1, maxW / w), sz = Math.floor(px * k);
+      const nw = T(num + ' ', hx - 6, hy, NF(sz), S.text); T(word, hx - 6 + nw, hy, F(HW, sz, S.heading), S.text); }
+    else { const lim = !portrait && o.after ? 540 : maxW; c.font = NF(px); const tot = c.measureText(o.head.from).width + c.measureText(o.head.to).width + px * .7; if (tot > lim) px = Math.floor(px * lim / tot);
+      const fw = T(o.head.from, hx - 6, hy, NF(px), S.muted);
+      c.fillStyle = S.muted; c.fillRect(hx - 10, hy - px * .3, fw + 8, Math.max(3, px * .028));
+      const aw = T('→', hx + fw + px * .14, hy - px * .1, F(400, px * .46, S.font), S.muted);
+      T(o.head.to, hx + fw + px * .28 + aw, hy, NF(px), S.text); }
+    T(o.head.label, hx, hy + (o.head.big != null ? 92 : portrait ? 70 : 68), F(S.labelWeight || 500, portrait ? 40 : 38, S.heading), S.muted);
+    (o.head.more || []).slice(0, 3).forEach((m, i) => { const y = hy + (portrait ? 150 : 150) + i * 44; const w1 = T(m[0], hx, y, F(500, 24, S.font), S.muted); T(`${m[1]} → ${m[2]}`, hx + w1 + 14, y, F(600, 24, S.font), S.text); });
+    // the screens: theirs, before behind and after in front
+    const frame = (img, x, y, w, h0, lab, dim) => { const h = Math.min(h0, w * img.naturalHeight / img.naturalWidth); c.save(); c.shadowColor = S.dark ? 'rgba(0,0,0,.55)' : 'rgba(30,20,10,.16)'; c.shadowBlur = 48; c.shadowOffsetY = 18;
+      rr(x, y, w, h, R); c.fillStyle = S.surface; c.fill(); c.restore();
+      c.save(); rr(x, y, w, h, R); c.clip(); const s = w / img.naturalWidth; c.drawImage(img, x, y, w, img.naturalHeight * s); if (dim) { c.fillStyle = S.dark ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.22)'; c.fillRect(x, y, w, h); } c.restore();
+      c.save(); rr(x, y, w, h, R); c.strokeStyle = S.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)'; c.lineWidth = 2; c.stroke(); c.restore();
+      c.font = F(600, 18, S.font); const tw = c.measureText(lab).width + 28; const ly = lab === 'After' ? y + h - 54 : y + 18; rr(x + 18, ly, tw, 36, Math.min(18, R)); c.fillStyle = lab === 'After' ? S.accent : S.surface; c.fill();
+      T(lab, x + 32, ly + 24, F(600, 18, S.font), lab === 'After' ? S.onAccent : S.text); return h; };
+    const ok = (im) => im && im.complete && im.naturalWidth;
+    if (ok(o.after)) {
+      const ar = o.after.naturalHeight / o.after.naturalWidth;
+      if (portrait) { const top = hy + 130 + (o.head.more || []).slice(0, 3).length * 44, bot = H - P - 70, aw = 800, ah = Math.min(560, aw * ar, bot - top - 160), ay = bot - ah;
+        if (ok(o.before)) frame(o.before, P, top, 700, Math.min(460, ay - top + 120), 'Before', true); frame(o.after, W - aw + 40, ay, aw, ah, 'After'); }
+      else { const aw = 880, ah = Math.min(620, aw * ar), ay = Math.max(240, Math.round((H - ah) / 2 + 70)); if (ok(o.before)) frame(o.before, 700, ay - 170, 640, 450, 'Before', true); frame(o.after, W - aw + 60, ay, aw, 620, 'After'); }
+    } else {
+      // no screen: a specimen of their style
+      const sx = portrait ? P : 900, sy = portrait ? 520 : 150;
+      T('Aa', sx - 8, sy + 260, F(HW, 300, S.heading), S.text);
+      (S.swatches || []).slice(0, 5).forEach((col, i) => { c.beginPath(); c.arc(sx + 36 + i * 88, sy + 360, 34, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = S.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)'; c.lineWidth = 2; c.stroke(); });
+      c.font = F(600, 26, S.font); const bw = c.measureText('Ship it').width + 64; rr(sx, sy + 440, bw, 64, S.radius >= 99 ? 32 : Math.min(32, S.radius * 1.4)); c.fillStyle = S.accent; c.fill(); T('Ship it', sx + 32, sy + 481, F(600, 26, S.font), S.onAccent);
+    }
+    // Picker signs the corner, small
+    const my = H - P + 6, mh = 30, mw = mh * 317 / 375;
+    if (ok(o.mark)) c.drawImage(o.mark, P, my - mh + 8, mw, mh);
+    T('Kept in style by Picker', P + mw + 12, my, F(500, 19, S.font), S.muted);
+  }
+  // picks the most telling change: fewer kinds of value beats fewer places; big drops to small numbers win
+  function pickHead(d) {
+    const V = { font: 'text sizes', spacing: 'spacing values', radius: 'corner sizes', color: 'colours', icon: 'icon sets' };
+    const P = { font: 'text sizes off the style', spacing: 'spacings off the style', radius: 'corners off the style', color: 'colours off the style', icon: 'icons off the style', all: 'places off the style' };
+    if (d.moment && d.moment.kind === 'streak') return { big: `${d.moment.days} days`, label: d.moment.checks ? `${d.moment.checks} checks, nothing off the style` : 'every check clean' };
+    if (d.moment && d.moment.kind === 'launch' && d.totals) { const b = Object.values(d.totals.before).reduce((a, x) => a + x, 0), a = Object.values(d.totals.after).reduce((a, x) => a + x, 0); return { from: b.toLocaleString('en'), to: a.toLocaleString('en'), label: 'places off the style, then and now' }; }
+    const cands = [];
+    const VB = (d.variety && d.variety.before) || {}, VA = (d.variety && d.variety.after) || {};
+    for (const [k, b, a] of Object.keys(VB).map((k) => [k, VB[k], VA[k] || 0])) if (b >= 3 && a < b) cands.push({ k, s: (b / Math.max(1, a)) * (k === 'icon' ? 3 : 1.5), from: b, to: a, label: V[k] || k });
+    for (const k of Object.keys((d.totals || {}).before || {})) { const b = d.totals.before[k], a = d.totals.after[k] || 0; if (b >= 5 && a < b) cands.push({ k, s: b / Math.max(1, a), from: b, to: a, label: P[k] || k }); }
+    cands.sort((x, y) => y.s - x.s); const h = cands[0];
+    const N = { font: 'Text sizes', spacing: 'Spacing', radius: 'Corners', color: 'Colours', icon: 'Icon sets' };
+    const more = cands.slice(1).filter((x, i, a) => a.findIndex((y) => y.k === x.k) === i && x.k !== (h && h.k)).map((x) => [N[x.k] || x.k, x.from, x.to]);
+    return h ? { from: String(h.from), to: String(h.to), label: h.label, more } : { big: 'In style', label: 'every screen, one style' };
+  }
+  
+  // the user's own fonts, served by local Picker; redraw once they are in
+  function loadFonts(style, base, done) {
+    const list = (style && style.fonts) || []; if (!list.length || !document.fonts || typeof FontFace === 'undefined') return;
+    const abs = (u) => /^(https?:|data:|blob:)/.test(u) || !base ? u : base.replace(/\/$/, '') + '/' + String(u).replace(/^\//, '');
+    Promise.allSettled(list.map((f) => new FontFace(f.family, `url("${abs(f.url)}")`, { weight: String(f.weight || 400), style: f.style || 'normal' }).load().then((x) => document.fonts.add(x)))).then(() => done());
+  }
   // share poster: one composition for the report and the timeline, drawn on this computer
   function poster(c, W, H, o) { // o: { portrait, before, after, path:[n], facts, mark, star, shot, SERIF, SANS, alt, altCap }
     const P = o.portrait ? 88 : 96, INK = '#2A1F18', MUTED = '#6B5E52', FAINT = '#B9AEA2', RULE = '#E9E2D8', SANS = o.SANS, SERIF = o.SERIF;
@@ -540,10 +618,11 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const KL = { font: 'Text sizes', spacing: 'Spacing', radius: 'Corners', color: 'Colours', icon: 'Icons' };
     const rows = T ? KINDS.filter((k) => T.before[k] || T.after[k]).map((k) => [KL[k], T.before[k] || 0, T.after[k] || 0]) : KINDS.filter((k) => byKind[k]).map((k) => [KL[k], byKind[k], 0]);
     const hasScr = screens.length > 0;
+    const SH = d.style && d.style.bg ? { style: d.style, variety: d.variety || null, moment: d.moment || { kind: 'first' } } : null;
     const dlg = document.createElement('dialog'); dlg.className = 'sh'; dlg.setAttribute('aria-label', 'Share result');
     dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="in"><div class="pv"><canvas id="card" aria-label="Share card preview"></canvas></div><div class="side"><h2>Share result</h2>
       <div><p class="lbl">Size</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="p45">Portrait · 4:5</button></div></div>
-      ${hasScr ? `<label class="ck"><input type="checkbox" id="withScr"><span>Add a screen<small>Your own screen, after Picker. Off by default.</small></span></label>` : ''}
+      ${hasScr ? (SH && screens[0].beforeData ? `<label class="ck"><input type="checkbox" id="withScr"><span>Add your before and after<small>Your own screens make the card yours. Off until you turn it on.</small></span></label>` : `<label class="ck"><input type="checkbox" id="withScr"><span>Add a screen<small>Your own screen, after Picker. Off by default.</small></span></label>`) : ''}
       <p class="fine">Only numbers by default, no code. The image is made on this computer and never uploaded.</p>
       <div class="acts"><button type="button" class="p" id="save">Save image</button><button type="button" class="g" id="copy">Copy image</button></div>
       <div><p class="lbl">Post to</p><div class="nets"><button type="button" data-n="x">X</button><button type="button" data-n="li">LinkedIn</button><button type="button" data-n="more" aria-expanded="false">More</button></div><div class="nets more" hidden><button type="button" data-n="bsky">Bluesky</button><button type="button" data-n="th">Threads</button></div><p class="fine tip">Opens the post with the image copied, ready to paste.</p></div>
@@ -554,7 +633,8 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const SERIF = '"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', SANS = 'Inter,-apple-system,"Segoe UI",system-ui,sans-serif';
     const markImg = new Image(); markImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARK);
     const starImg = new Image(); starImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(STAR.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('currentColor', '#D9A637'));
-    let shot = null; if (hasScr) { shot = new Image(); shot.onload = () => draw(); shot.src = screens[0].afterData || screens[0].after; }
+    let shot = null, bshot = null; if (hasScr) { shot = new Image(); shot.onload = () => draw(); shot.src = screens[0].afterData || screens[0].after; if (SH && screens[0].beforeData) { bshot = new Image(); bshot.onload = () => draw(); bshot.src = screens[0].beforeData; } }
+    if (SH) loadFonts(SH.style, LV && LV.url, () => { if (dlg.open) draw(); });
     const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
     const txt = (t, x, y, font, color, align = 'left') => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(t, x, y); return ctx.measureText(t).width; };
     const bigNum = (x, y, px) => { // "108 → 11 ✦"
@@ -574,6 +654,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     function draw() {
       const X = size === 'x'; const W = X ? 1600 : 1080, H = X ? 900 : 1350; cv.width = W; cv.height = H;
       const ch = rows.filter(([, b, a]) => b !== a).slice(0, 3).map(([k, b, a]) => `${k} ${b} → ${a}`).join('   ·   ');
+      if (SH) { const head = pickHead({ variety: SH.variety, totals: T, moment: SH.moment }); styleCard(ctx, W, H, { style: SH.style, moment: SH.moment, head, before: withScr ? bshot : null, after: withScr ? shot : null, mark: markImg }); return; }
       poster(ctx, W, H, { portrait: !X, before: SB, after: SA, path: [SB, SA], facts: ch, mark: markImg, star: starImg, shot: withScr ? shot : null, SERIF, SANS, alt: C.fixed || 0, altCap: 'places brought into style' });
     }
     [markImg, starImg].forEach((im) => im.onload = () => draw());

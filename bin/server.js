@@ -19,7 +19,8 @@ import { startLive, liveUrl, register, idle, hold } from '../lib/live.js';
 import { actions, takeNotes } from '../lib/actions.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 import { begin, end, keep, undo } from '../lib/undo.js';
-import { logRun, logStyle, log as logEvent } from '../lib/timeline.js';
+import { logRun, logStyle, log as logEvent, writePage } from '../lib/timeline.js';
+import { moment } from '../lib/share.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -40,7 +41,7 @@ const TOOLS = [
   { name: 'unify_icons', description: 'Make every icon in the project come from one library. Use when the user says "unify the icons", "make the icons consistent" or "switch the icons to X". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true and edit the files as described. Only icon names are sent to the Picker server, never code.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'], description: 'Only if the user named a library. Otherwise leave empty and Picker chooses (remembered per project).' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
   { name: 'check_ui', description: 'Check icons, colours, spacing, corners and font sizes against this project\'s style, on this computer (no code leaves it). Call it ONCE when you finish a task that changed UI code, not after each edit. With no files it checks what changed since the last commit. "OK" means say nothing.',
-    inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, files: { type: 'array', items: { type: 'string' }, description: 'Only if there is no Git: the files you changed' }, all: { type: 'boolean', description: 'true only when the user asks to check the whole project' }, refresh: { type: 'boolean', description: 'true after the user said a new colour is intended' }, path: { type: 'string' } } } },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, files: { type: 'array', items: { type: 'string' }, description: 'Only if there is no Git: the files you changed' }, all: { type: 'boolean', description: 'true only when the user asks to check the whole project' }, launch: { type: 'boolean', description: 'true when the user says they are launching or releasing this product (Picker marks the moment on its page)' }, refresh: { type: 'boolean', description: 'true after the user said a new colour is intended' }, path: { type: 'string' } } } },
   { name: 'set_style', description: 'Remember this project\'s icon style when the user states it (e.g. "use Lucide at 20px, stroke 1.5"). Pro / Team keep it in their account (shared by a team); Free keeps it on this computer.',
     inputSchema: { type: 'object', properties: { library: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'] }, size: { type: 'number', description: 'Icon size in px' }, strokeWidth: { type: 'number' }, path: { type: 'string' } } } },
   { name: 'audit_tokens', description: 'Scan the project on this computer for colours, corner radii and spacing that are almost the same but not quite, or off the spacing grid. Free and local: code and colour values never leave the computer. Returns one summary line.',
@@ -99,7 +100,7 @@ async function reported(a, tool, run, { applied = true, before = null, screens: 
     const items = (tool === 'check_ui' ? report.review : report.fixed).map(labelled);
     screens = tool === 'check_ui' ? await captureNow(root, app, items, rid).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
   }
-  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid, extra: extra ? await extra(report, undoId) : null });
+  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid, extra: extra ? await extra(report, undoId) : null, launch: !!a.launch });
   return w ? { ...rest, ...(a._page && undoId ? { undo_id: undoId } : {}), beforeAfter: await live(root, w.url), ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
 }
 
@@ -135,7 +136,8 @@ async function call(name, a = {}) {
     case 'fix_style': try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
     case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
-    case 'check_ui': { const app = a.app ? appOf(a) : null; const r = await checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); if (r.beforeAfter) r.beforeAfter = await live(resolve(a.path || process.cwd()), r.beforeAfter); return r; }
+    case 'check_ui': { const app = a.app ? appOf(a) : null; if (a.launch) try { const root = resolve(a.path || process.cwd()); moment(root, { launch: true }); writePage(root); } catch {}
+      const r = await checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); if (r.beforeAfter) r.beforeAfter = await live(resolve(a.path || process.cwd()), r.beforeAfter); return r; }
     case 'set_style': {
       const r = await setStyle(resolve(a.path || process.cwd()), a, V);
       if (!r.error) try { logEvent(resolve(a.path || process.cwd()), 'learn', { tool: 'set_style', places: 1, by_kind: { icon: 1 } }); } catch {}
