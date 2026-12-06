@@ -273,7 +273,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const byPattern = (list) => { const m = new Map(); for (const c of list) { const k = `${c.kind}|${String(c.value).toLowerCase()}|${c.suggest || ''}`; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
     const groups = [...m.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length), rest = [...m.values()].filter((g) => g.length === 1).map((g) => g[0]);
     const gh = groups.map((g) => { const c = g[0], files = new Set(g.map((x) => x.file)).size;
-      return `<details class="file pat"><summary><i class="dot k-${esc(c.kind)}"></i><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : ''}</span><span class="cnt">${plural(g.length, 'place')}${files > 1 ? ' · ' + plural(files, 'file') : ''}</span><span class="ra all"><button type="button" data-a="keep">Keep all</button>${c.suggest ? `<button type="button" data-a="change">Change all</button>` : ''}</span></summary><ul class="rows">${g.slice(0, LIMIT).map((x) => revRow(x, true)).join('')}</ul></details>`; }).join('');
+      return `<details class="file pat"><summary><i class="dot k-${esc(c.kind)}"></i><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : ''}</span><span class="cnt">${plural(g.length, 'place')}${files > 1 ? ' · ' + plural(files, 'file') : ''}</span><span class="ra all" data-sug="${c.suggest ? 1 : ''}"><button type="button" data-a="keep">Keep all</button>${c.suggest ? `<button type="button" data-a="change">Change all</button>` : ''}</span></summary><ul class="rows">${g.slice(0, LIMIT).map((x) => revRow(x, true)).join('')}</ul></details>`; }).join('');
     return gh + (rest.length ? byFile(rest, revRow) : ''); };
   const byFile = (list, row) => { const g = fileGroups(list.slice(0, LIMIT)); return g.map(([f, xs], i) => `<details class="file"${i < 6 ? ' open' : ''}><summary>${esc(f)} <small>${xs.length}</small></summary><ul class="rows">${xs.map(row).join('')}</ul></details>`).join('') + (list.length > LIMIT ? `<p class="cap">Showing the first ${LIMIT}. Every change is in <code>.picker/CHANGES.md</code>.</p>` : ''); };
   const keptHtml = () => { const g = {}; for (const k of kept) (g[k.group] = g[k.group] || []).push(k); return Object.keys(g).map((gr) => `<div class="grp"><h3>${esc((GROUP[gr] || [gr])[0])}</h3>${GROUP[gr] ? `<p>${GROUP[gr][1]}</p>` : ''}<ul class="rows">${g[gr].map((k) => `<li class="row${k.kind ? ' k-' + esc(k.kind) : ''}"><button type="button" tabindex="-1" style="cursor:default"><i class="dot" style="${k.kind ? '' : 'background:var(--faint)'}"></i><span class="ln">${k.line ? 'line ' + k.line : ''}</span><span class="ch"><span class="mono" style="font-size:13px">${esc(k.file)}</span>${k.value ? val(k.value, 'new') : ''}${k.places ? `<span class="k">${plural(k.places, 'place')}</span>` : ''}</span><span class="more"></span></button></li>`).join('')}</ul></div>`).join('') || `<div class="empty">Nothing kept back.</div>`; };
@@ -323,9 +323,16 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const open = () => review.filter((r) => r.suggest && !handled.has(rkey(r)));
   const fixText = () => { const fb = $('.fixbar .in'); if (!fb || !LIVE) return; const n = open().length; $('.fixbar').hidden = !n; const p = $('p', fb), b = $('#fix', fb);
     if (p && b) { p.innerHTML = `Ready to fix ${plural(n, 'place')}?<small>${plural(new Set(open().map((r) => r.file)).size, 'file')} will change. You can undo any of it.</small>`; b.textContent = `Fix ${plural(n, 'place')}`; } };
+  const syncGroup = (grp) => { if (!grp) return; const box = $('.ra.all', grp); if (!box) return; const kids = $$('.rows .ra', grp), done = kids.filter((k) => k.dataset.state === 'kept' || k.dataset.state === 'changed');
+    const btns = (rest) => `<button type="button" data-a="keep">${rest ? 'Keep rest' : 'Keep all'}</button>${box.dataset.sug ? `<button type="button" data-a="change">${rest ? 'Change rest' : 'Change all'}</button>` : ''}`;
+    if (!done.length) { box.innerHTML = btns(false); box.dataset.undo = ''; grp.classList.remove('done'); return; }
+    const sts = new Set(done.map((k) => k.dataset.state)), ids = new Set(done.map((k) => k.dataset.undo || '')), id = ids.size === 1 ? [...ids][0] : '';
+    const lab = sts.size > 1 ? 'Done' : sts.has('kept') ? 'Kept' : 'Changed', all = done.length === kids.length;
+    box.dataset.undo = id; grp.classList.toggle('done', all);
+    box.innerHTML = `<span class="ok">✓ ${lab} ${all ? done.length : done.length + ' of ' + kids.length}</span>${id ? '<button type="button" data-a="revert">Undo</button>' : ''}${all ? '' : btns(true)}`; };
   const mark = (box, j) => { if (box.classList.contains('ra') && (j.state === 'kept' || j.state === 'changed')) { handled.add(key(box)); fixText(); } const row = box.closest('.row'); box._was = box._was || box.innerHTML; box.dataset.undo = j.undo_id || ''; box.dataset.state = j.state;
-    row.classList.add('done', 'is-' + j.state); box.innerHTML = doneHtml(j.state, j.to); };
-  const unmark = (box) => { handled.delete(key(box)); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); if (box._was != null) box.innerHTML = box._was; box._was = null; delete box.dataset.state; delete box.dataset.undo; delete box.dataset.by; fixText(); };
+    row.classList.add('done', 'is-' + j.state); box.innerHTML = doneHtml(j.state, j.to); if (!box.classList.contains('all')) syncGroup(box.closest('.pat')); };
+  const unmark = (box) => { handled.delete(key(box)); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); if (box._was != null) box.innerHTML = box._was; box._was = null; delete box.dataset.state; delete box.dataset.undo; delete box.dataset.by; fixText(); syncGroup(box.closest('.pat')); };
   const rowNote = (box, html) => { let n = box.querySelector('.msg'); if (!n) { n = document.createElement('span'); n.className = 'msg'; box.prepend(n); } n.innerHTML = html; };
   const offl = () => { const o = $('.offl'); if (o) { o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); o.scrollIntoView({ block: 'nearest' }); } };
   async function act(b) { const box = b.closest('.ra, .undo'), a = b.dataset.a;
@@ -348,7 +355,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     $$('button', box).forEach((x) => x.disabled = true);
     if (a === 'revert') { const j = await call('/undo', { undo_id: box.dataset.undo });
       $$('button', box).forEach((x) => x.disabled = false);
-      if (j.ok) { kids.filter((k) => k.dataset.state && (k.dataset.undo === box.dataset.undo || !k.dataset.undo)).forEach(unmark); box.innerHTML = box._was; box._was = null; box.dataset.undo = ''; grp.classList.remove('done'); }
+      if (j.ok) { kids.filter((k) => k.dataset.state && k.dataset.undo === box.dataset.undo).forEach(unmark); syncGroup(grp); }
       else if (j.summary) rowNote(box, esc(j.summary)); return; }
     const open = kids.filter((k) => !k.dataset.state), byKey = new Map(open.map((k) => [key(k), k]));
     const j = await call('/decide', { choice: a, items: open.map((k) => ({ file: k.dataset.file, line: Number(k.dataset.line) || null, kind: k.dataset.kind, value: k.dataset.value })) });
@@ -357,8 +364,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     for (const dn of j.done || []) { const k = byKey.get(String(dn.key).toLowerCase()) || byKey.get(dn.key); if (k) mark(k, { state: dn.state, to: dn.to, undo_id: j.undo_id }); }
     for (const fl of j.failed || []) { const k = byKey.get(fl.key); if (k && fl.summary) rowNote(k, esc(fl.summary)); }
     const n = (j.done || []).length;
-    if (n) { box._was = box.innerHTML; box.dataset.undo = j.undo_id; grp.classList.add('done'); box.innerHTML = `<span class="ok">✓ ${a === 'keep' ? 'Kept' : 'Changed'} ${n}</span><button type="button" data-a="revert">Undo</button>`; }
-    else if (j.summary) rowNote(box, esc(j.summary)); }
+    syncGroup(grp); if (!n && j.summary) rowNote(box, esc(j.summary)); }
   // a reload shows what was already clicked
   if (LIVE && LV.decided) { const paint = () => $$('#panel .ra, #panel .undo').forEach((box) => { const v = LV.decided[key(box)]; if (v && !box.dataset.state) mark(box, v); });
     new MutationObserver(paint).observe($('#panel'), { childList: true }); paint(); }
