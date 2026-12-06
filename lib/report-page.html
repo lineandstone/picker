@@ -212,7 +212,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
 
   const KIND = { font: 'Text size', spacing: 'Spacing', radius: 'Corner', color: 'Colour', icon: 'Icon' };
   const KINDS = ['font', 'spacing', 'radius', 'color', 'icon'];
-  const GROUP = { demo: ['Demos and examples', 'Product screens shown inside your pages.'], status: ['Status colours', 'Success, warning and error stay as they are.'], 'kept-apart': ['Kept apart', 'Close to a style colour, but used for something else.'], 'no-match': ['No close match', 'Nothing in your style is near enough, so it stays.'] };
+  const GROUP = { demo: ['Demos and examples', 'Product screens shown inside your pages.'], status: ['Status colours', 'Success, warning and error stay as they are.'], 'kept-apart': ['Kept apart', 'Close to a style colour, but used for something else.'], 'no-match': ['No close match', 'Nothing in your style is near enough, so it stays.'], yours: ['Kept by you', 'You chose to keep these.'] };
   const TOOL = { unify_icons: 'Icons unified', unify_tokens: 'Style unified', fix_style: 'Fixed to your style', check_ui: 'Checked against your style' };
   const fixed = d.fixed || [], kept = d.kept || [], review = d.review || [], screens = d.screens || [];
   const C = Object.assign({ fixed: fixed.length, kept: kept.length, review: review.length }, d.counts || {});
@@ -300,10 +300,15 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     if (r.status === 403 || r.status === 404) { status('err', 'This page is out of date. Open it again from Picker.'); return { ok: false, error: 'stale' }; }
     if (j.ok) status('ok', SAVED); else status('ok', SAVED); return j; };
   const key = (box) => `${box.dataset.file}:${box.dataset.line}:${(box.dataset.value || '').toLowerCase()}`;
-  const doneHtml = (state, to) => `<span class="ok">✓ ${state === 'kept' ? 'Kept' : state === 'changed' ? 'Changed' + (to ? ' to ' + esc(to) : '') : 'Undone'}</span><button type="button" data-a="revert">Undo</button>`;
-  const mark = (box, j) => { const row = box.closest('.row'); box._was = box._was || box.innerHTML; box.dataset.undo = j.undo_id || ''; box.dataset.state = j.state;
+  const doneHtml = (state, to) => state === 'undone' ? `<span class="ok">↺ Undone</span>` : `<span class="ok">✓ ${state === 'kept' ? 'Kept' : 'Changed' + (to ? ' to ' + esc(to) : '')}</span><button type="button" data-a="revert">Undo</button>`;
+  const rkey = (r) => `${r.file}:${r.line || ''}:${String(r.value || '').toLowerCase()}`;
+  const handled = new Set(Object.entries((LV && LV.decided) || {}).filter(([, v]) => v.state === 'kept' || v.state === 'changed').map(([k]) => k));
+  const open = () => review.filter((r) => r.suggest && !handled.has(rkey(r)));
+  const fixText = () => { const fb = $('.fixbar .in'); if (!fb || !LIVE) return; const n = open().length; $('.fixbar').hidden = !n; const p = $('p', fb), b = $('#fix', fb);
+    if (p && b) { p.innerHTML = `Ready to fix ${plural(n, 'place')}?<small>${plural(new Set(open().map((r) => r.file)).size, 'file')} will change. You can undo any of it.</small>`; b.textContent = `Fix ${plural(n, 'place')}`; } };
+  const mark = (box, j) => { if (box.classList.contains('ra') && (j.state === 'kept' || j.state === 'changed')) { handled.add(key(box)); fixText(); } const row = box.closest('.row'); box._was = box._was || box.innerHTML; box.dataset.undo = j.undo_id || ''; box.dataset.state = j.state;
     row.classList.add('done', 'is-' + j.state); box.innerHTML = doneHtml(j.state, j.to); };
-  const unmark = (box) => { const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); box.innerHTML = box._was; box._was = null; };
+  const unmark = (box) => { handled.delete(key(box)); fixText(); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); box.innerHTML = box._was; box._was = null; };
   const rowNote = (box, html) => { let n = box.querySelector('.msg'); if (!n) { n = document.createElement('span'); n.className = 'msg'; box.prepend(n); } n.innerHTML = html; };
   const offl = () => { const o = $('.offl'); if (o) { o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); o.scrollIntoView({ block: 'nearest' }); } };
   async function act(b) { const box = b.closest('.ra, .undo'), a = b.dataset.a;
@@ -326,16 +331,16 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   // fixing every place is the one step that asks first
   const fx = $('#fix');
   if (fx && LIVE) { const fb = fx.closest('.in'), was = fb.innerHTML;
-    const ask = () => { const p = $('p', fb), files = new Set(review.map((r) => r.file)).size;
-      p.innerHTML = `Change ${plural(C.review, 'place')} in ${plural(files, 'file')}?<small>Picker makes the changes now. Each one is listed after, with Undo.</small>`;
+    const ask = () => { const p = $('p', fb), files = new Set(open().map((r) => r.file)).size;
+      p.innerHTML = `Change ${plural(open().length, 'place')} in ${plural(files, 'file')}?<small>Picker makes the changes now. Each one is listed after, with Undo.</small>`;
       $('#fix', fb).outerHTML = `<span class="cf"><button type="button" class="btn ghost" id="fxno">Not now</button><button type="button" class="btn" id="fxgo">Fix them</button></span>`;
-      $('#fxno').onclick = () => { fb.innerHTML = was; $('#fix', fb).addEventListener('click', ask); };
+      $('#fxno').onclick = () => { fb.innerHTML = was; $('#fix', fb).addEventListener('click', ask); fixText(); };
       $('#fxgo').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Fixing…'; const j = await call('/fix', {});
         if (j.ok && j.page) { location.href = j.page; return; }
         if (j.ok) { p.innerHTML = `✓ ${esc(j.summary || plural(C.review, 'place') + ' fixed.')}<small>${SAVED}.</small>`; $('.cf', fb).hidden = true; return; }
         if (j.error === 'pro') { p.innerHTML = `Fixing needs Pro.<small>Checks stay free. Pro fixes them for you, with Undo on every change.</small>`; $('.cf', fb).outerHTML = `<a class="btn" href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">See Pro</a>`; return; }
         ev.target.disabled = false; ev.target.textContent = 'Fix them'; if (j.summary) $('small', p).textContent = j.summary; }; };
-    fx.addEventListener('click', ask); }
+    fx.addEventListener('click', ask); fixText(); }
   else if (fx) fx.addEventListener('click', async () => { const t = fx.lastChild; try { await navigator.clipboard.writeText(f.say); t.textContent = 'Copied. Paste it to your assistant.'; } catch { t.textContent = 'Say: ' + f.say; } setTimeout(() => t.textContent = f.label || 'Fix these', 3200); });
   // screens: sweep once from before to after, then the visitor can drag or switch screens
   const cmp = $('#cmp');

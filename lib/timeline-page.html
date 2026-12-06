@@ -163,7 +163,7 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     const p = e.places || 0;
     switch (e.type) {
       case 'style': return [`Picker learned your style`, `${pl(p, 'value')} remembered, from icons to text sizes.`];
-      case 'learn': return [`Your style grew`, `${pl(p, 'value')} added or changed.`];
+      case 'learn': return e.tool === 'page' && e.kept ? [`Kept on purpose`, `${pl(e.kept, 'place')} kept as ${e.kept === 1 ? 'it is' : 'they are'}, from the report.`] : [`Your style grew`, `${pl(p, 'value')} added or changed.`];
       case 'unify': return [e.planned ? `Icons set to unify` : `Unified to your style`, `${pl(p, 'place')}${e.planned ? ' planned' : ' brought into line'}${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
       case 'fix': return [e.after_check ? `Found and fixed` : `Fixed to your style`, `${pl(p, 'place')} fixed${e.after_check ? ' right after a check caught them' : ''}${e.left != null ? `. ${e.left ? n(e.left) + ' left' : 'Nothing left'}` : ''}.`];
       case 'check': return e.ok || !p ? [`All in style`, e.auto ? 'Checked automatically when the assistant finished.' : 'Checked, nothing off the style.'] : [`Checked`, `${pl(p, 'place')} off the style${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
@@ -187,9 +187,9 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
   const unified = done.reduce((s, e) => s + (e.places || 0), 0) - EV.filter((e) => e.type === 'undo').reduce((s, e) => s + (e.places || 0), 0);
   const checks = EV.filter((e) => e.type === 'check');
   const lastCheck = checks[checks.length - 1];
-  const leftNow = lastCheck ? (lastCheck.ok ? 0 : lastCheck.places || 0) : null;
+  let leftNow = lastCheck ? (lastCheck.ok ? 0 : lastCheck.places || 0) : null;
   const keptNow = lastCheck && lastCheck.kept ? lastCheck.kept : 0;
-  const learned = EV.filter((e) => e.type === 'style' || e.type === 'learn').reduce((s, e) => s + (e.places || 0), 0);
+  const learned = EV.filter((e) => (e.type === 'style' || e.type === 'learn') && !(e.tool === 'page' && e.kept)).reduce((s, e) => s + (e.places || 0), 0);
   const byK = {}; for (const e of done) for (const [k, v] of Object.entries(e.by_kind || {})) byK[k] = (byK[k] || 0) + v;
   // curve: places off the style over time (checks give the level, fixes step it down)
   let lvl = null; const pts = [];
@@ -203,9 +203,10 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     for (const e of EV) { let v = null, lab = '';
       if (e.type === 'check') { v = e.ok ? 0 : (e.places || 0); lab = lv == null ? 'First check' : v === 0 ? 'All in style' : e.kept && e.kept >= v ? 'Kept on purpose' : 'Checked'; }
       else if (lv != null && (e.type === 'fix' || (e.type === 'unify' && !e.planned))) { v = e.left != null ? e.left : Math.max(0, lv - (e.places || 0)); lab = e.type === 'unify' ? 'Unified' : e.after_check ? 'Fixed after a check' : 'Fixed'; }
-      else if (lv != null && e.type === 'undo') { v = lv + (e.places || 0); lab = 'Undone'; }
+      else if (lv != null && e.type === 'learn' && e.tool === 'page' && e.kept) { v = Math.max(0, lv - e.kept); lab = 'Kept on purpose'; }
       if (v == null) continue; lv = v; const m = { v, lab, at: e.at };
       if (ms.length && ms[ms.length - 1].v === v) ms[ms.length - 1] = m; else ms.push(m); } }
+  if (ms.length) leftNow = ms[ms.length - 1].v;
   const tday = (a) => { const d = new Date(a); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false }); };
   const chart = () => { if (ms.length < 2) return ''; const mx = Math.max(1, ...ms.map((m) => m.v)), last = ms[ms.length - 1];
     const label = `Places off the style went ${ms.map((m) => n(m.v)).join(', then ')}`;
