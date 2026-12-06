@@ -37,7 +37,7 @@ assert.ok(k.ok && k.state === 'kept' && k.undo_id, JSON.stringify(k));
 assert.match(readFileSync(join(D, '.picker/STYLE.md'), 'utf8'), /Allowed exceptions[\s\S]*new\.css \(\.m\): #0055ff/i);
 const after = await tool('check_style', {});
 assert.ok(!(after.issues || []).some((i) => /0055ff/i.test(i.found)), 'kept place not reported');
-assert.ok(after.fromPage && /kept the colour #0055ff/.test(after.fromPage[0]), 'the assistant hears about the click');
+assert.ok(after.fromPage && /left the colour #0055ff/.test(after.fromPage[0]), 'the assistant hears about the click');
 const reloaded = await (await fetch(ck.beforeAfter)).text();
 assert.match(reloaded, /"new\.css:2:#0055ff":\{"state":"kept"/, 'state survives a reload');
 

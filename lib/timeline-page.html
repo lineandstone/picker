@@ -163,10 +163,10 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     const p = e.places || 0;
     switch (e.type) {
       case 'style': return [`Picker learned your style`, `${pl(p, 'value')} remembered, from icons to text sizes.`];
-      case 'learn': return e.tool === 'page' && e.kept ? [`Kept on purpose`, `${pl(e.kept, 'place')} kept as ${e.kept === 1 ? 'it is' : 'they are'}, from the report.`] : [`Your style grew`, `${pl(p, 'value')} added or changed.`];
-      case 'unify': return [e.planned ? `Icons set to unify` : `Unified to your style`, `${pl(p, 'place')}${e.planned ? ' planned' : ' brought into line'}${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
+      case 'learn': return e.tool === 'page' && e.kept ? [`Left as is`, `${pl(e.kept, 'place')} left as ${e.kept === 1 ? 'it is' : 'they are'}, from the report.`] : [`Your style grew`, `${pl(p, 'value')} added or changed.`];
+      case 'unify': return [e.planned ? `Icons set to unify` : `Unified to your style`, `${pl(p, 'place')}${e.planned ? ' planned' : ' brought into line'}${e.kept ? `, ${n(e.kept)} left on purpose` : ''}.`];
       case 'fix': return [e.after_check ? `Found and fixed` : `Fixed to your style`, `${pl(p, 'place')} fixed${e.after_check ? ' right after a check caught them' : ''}${e.left != null ? `. ${e.left ? n(e.left) + ' left' : 'Nothing left'}` : ''}.`];
-      case 'check': return e.ok || !p ? [`All in style`, e.auto ? 'Checked automatically when the assistant finished.' : 'Checked, nothing off the style.'] : [`Checked`, `${pl(p, 'place')} off the style${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
+      case 'check': return e.ok || !p ? [`All in style`, e.auto ? 'Checked automatically when the assistant finished.' : 'Checked, nothing off the style.'] : [`Checked`, `${pl(p, 'place')} off the style${e.kept ? `, ${n(e.kept)} left on purpose` : ''}.`];
       case 'undo': return [`Put back`, e.one ? 'One place put back as it was.' : `${pl(p, 'place')} put back as they were.`];
       default: return [esc(e.type), pl(p, 'place') + '.'];
     }
@@ -201,9 +201,9 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
   // milestones: each time the number off the style changed (equal values merge into the later step)
   const ms = []; { let lv = null;
     for (const e of EV) { let v = null, lab = '';
-      if (e.type === 'check') { v = e.ok ? 0 : (e.places || 0); lab = lv == null ? 'First check' : v === 0 ? 'All in style' : e.kept && e.kept >= v ? 'Kept on purpose' : 'Checked'; }
+      if (e.type === 'check') { v = e.ok ? 0 : (e.places || 0); lab = lv == null ? 'First check' : v === 0 ? 'All in style' : e.kept && e.kept >= v ? 'Left on purpose' : 'Checked'; }
       else if (lv != null && (e.type === 'fix' || (e.type === 'unify' && !e.planned))) { v = e.left != null ? e.left : Math.max(0, lv - (e.places || 0)); lab = e.type === 'unify' ? 'Unified' : e.after_check ? 'Fixed after a check' : 'Fixed'; }
-      else if (lv != null && e.type === 'learn' && e.tool === 'page' && e.kept) { v = Math.max(0, lv - e.kept); lab = 'Kept on purpose'; }
+      else if (lv != null && e.type === 'learn' && e.tool === 'page' && e.kept) { v = Math.max(0, lv - e.kept); lab = 'Left as is'; }
       if (v == null) continue; lv = v; const m = { v, lab, at: e.at };
       if (ms.length && ms[ms.length - 1].v === v) ms[ms.length - 1] = m; else ms.push(m); } }
   if (ms.length) leftNow = ms[ms.length - 1].v;
@@ -221,7 +221,7 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     return `<figure class="mcurve" aria-label="${label}"><svg viewBox="0 0 ${W} ${H}" role="img"><path class="ar" d="${d} V${H - 14} H${X(ms[0])} Z"/><path class="ln" d="${d}" pathLength="1"/>${keys.map((k) => { const m = ms[k], now = k === ms.length - 1; return `<circle cx="${X(m)}" cy="${Y(m.v)}" r="${now ? 6 : 4}" class="${now ? 'p1' : 'p0'}"/><text x="${X(m)}" y="${Y(m.v) - 14}" text-anchor="${k === 0 ? 'start' : now ? 'end' : 'middle'}" class="${now ? 'b' : ''}">${n(m.v)}</text>`; }).join('')}</svg><figcaption>Places off the style, over time</figcaption></figure>`; };
   const hero = `<section class="hero tlh"><div><p class="eb">This project, in style</p>
     <h1 class="big">${n(unified)}${STAR}</h1>
-    <p class="lead"><b>${pl(unified, 'place')} brought into your style</b> over ${pl(days, 'day')}.${leftNow != null ? (leftNow ? ` ${n(leftNow)} left${keptNow >= leftNow ? ', all kept on purpose' : ''}.` : ' Nothing left off the style.') : ''}</p>
+    <p class="lead"><b>${pl(unified, 'place')} brought into your style</b> over ${pl(days, 'day')}.${leftNow != null ? (leftNow ? ` ${n(leftNow)} left${keptNow >= leftNow ? ', all left on purpose' : ''}.` : ' Nothing left off the style.') : ''}</p>
     <ul class="facts"><li><b>${n(days)}</b><span>${days === 1 ? 'day' : 'days'}</span></li><li><b>${n(EV.length)}</b><span>steps</span></li><li><b>${n(checks.length)}</b><span>checks</span></li><li><b>${n(learned)}</b><span>style values</span></li></ul></div></section>${chart()}`;
   const kinds = Object.keys(byK).length ? `<ul class="kinds tlk">${KINDS.filter((k) => byK[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${byK[k] / Math.max(...Object.values(byK)) * 100}"></b></span><span class="n">${n(byK[k])}</span></li>`).join('')}</ul>` : '';
   // filters
@@ -246,7 +246,7 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
   const share = unified >= 5 ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share</span></button>` : '';
   app.innerHTML = bar(`<span class="when">${first.toDateString() === last.toDateString() ? day(first) : day(first) + ' – ' + day(last)}</span>${share}`) + `<main class="wrap">${hero}${kinds ? `<section class="sum"><h2>What Picker fixed</h2>${kinds}</section>` : ''}
     <section class="story"><div class="shd"><h2>Every step</h2>${filt}</div><ol class="tl">${list}</ol>
-    <div class="foot"><span>Kept in <code>.picker/timeline.jsonl</code> in this project · every change can be undone from <code>.picker/CHANGES.md</code></span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}Kept in style by Picker</a></div></section></main>`;
+    <div class="foot"><span>Saved in <code>.picker/timeline.jsonl</code> in this project · every change can be undone from <code>.picker/CHANGES.md</code></span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}Kept in style by Picker</a></div></section></main>`;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   requestAnimationFrame(() => setTimeout(() => { $$('.kinds .t b').forEach((b) => b.style.width = b.dataset.w + '%'); document.body.classList.add('go'); }, 120));
   $('.tl').addEventListener('click', (e) => { const b = e.target.closest('.hd[aria-expanded]'); if (b) { const o = b.closest('.ev').classList.toggle('open'); b.setAttribute('aria-expanded', o); } });
