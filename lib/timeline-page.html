@@ -113,6 +113,31 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .tl .ev[hidden],.tl .day[hidden]{display:none}
 @media (max-width:860px){.sum{grid-template-columns:1fr;gap:20px}}
 @media (max-width:560px){.facts{gap:18px}.facts b{font-size:28px}.tl::before{left:15px}.tl .ev{grid-template-columns:32px minmax(0,1fr);gap:12px}.tl .node{width:32px;height:32px}.tl .day{padding-left:44px}.tl .major .tt{font-size:21px}}
+.sh .in{grid-template-columns:minmax(0,1fr) 300px}.sh .side{max-height:calc(100vh - 24px);overflow:auto}
+.sh .acts{margin-top:0}
+.sh .nets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sh .nets.more{grid-template-columns:repeat(2,1fr);margin-top:6px}.sh .nets[hidden]{display:none}
+.sh .nets button,.sh .bacts button{border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;height:36px;border-radius:10px;font-size:13px;font-weight:600}
+.sh .nets button:hover,.sh .bacts button:hover{border-color:var(--ink)}.sh .nets button[aria-expanded=true]{background:var(--soft)}
+.sh .tip{margin-top:8px}
+.sh .bdg{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:16px}.sh .bdg .lbl{margin:0}
+.sh .bdg .pre{display:grid;place-items:start;padding:12px;border-radius:10px;background:#F6F3EE;overflow:hidden}.sh .bdg .pre[data-t=dark]{background:#17110D}.sh .bdg .pre svg{max-width:100%;height:auto}
+.sh .bdg code{display:block;font:11.5px/1.45 var(--mono);background:var(--soft);border-radius:8px;padding:8px 10px;word-break:break-all;max-height:74px;overflow:auto;color:var(--ink)}
+.sh .bacts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sh button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (max-width:720px){.sh .in{grid-template-columns:1fr}}
+
+.hero.tlh{grid-template-columns:1fr;padding-bottom:8px}
+.ms{margin:40px 0 56px;padding:0}.ms ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end}
+.ms li{display:grid;grid-template-rows:auto 28px auto auto;position:relative;opacity:0;transform:translateY(8px);transition:opacity .7s ease var(--d),transform .7s cubic-bezier(.3,.6,.2,1) var(--d)}.go .ms li{opacity:1;transform:none}
+.ms b{font:500 calc(var(--s) * clamp(64px,10vw,128px))/.86 var(--serif);color:var(--faint);letter-spacing:-.01em;display:flex;align-items:flex-start;gap:.06em;padding-right:12px}
+.ms li.now b{color:var(--ink)}.ms b svg{width:.26em;height:.26em;color:var(--gold);margin-top:.02em}
+.ms i{align-self:center;height:1px;background:var(--line);position:relative}.ms i::before{content:'';position:absolute;left:0;top:-4px;width:9px;height:9px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--faint)}
+.ms li.now i{background:linear-gradient(90deg,var(--line) 0 9px,transparent 9px)}.ms li.now i::before{background:var(--gold);box-shadow:none}
+.ms .l{font-size:14px;font-weight:600;color:var(--ink);padding-right:12px}.ms .t{font:12px var(--mono);color:var(--faint);margin-top:4px}
+.ms figcaption,.mcurve figcaption{font-size:12.5px;color:var(--muted);margin-top:18px}
+.mcurve{margin:40px 0 56px}.mcurve svg{width:100%;height:auto;overflow:visible}.mcurve .ar{fill:var(--soft)}.mcurve .ln{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.3,.6,.2,1) .2s}.go .mcurve .ln{stroke-dashoffset:0}
+.mcurve circle.p0{fill:var(--bg);stroke:var(--faint);stroke-width:1.5}.mcurve circle.p1{fill:var(--gold)}.mcurve text{font:500 14px Inter,system-ui,sans-serif;fill:var(--muted)}.mcurve text.b{fill:var(--ink);font-weight:600}
+@media (max-width:560px){.ms ol{grid-template-columns:repeat(var(--n),minmax(104px,1fr));overflow-x:auto;padding-bottom:6px}.ms b{font-size:calc(var(--s) * 56px)}.ms{margin-top:28px}.ms .l{font-size:13px}}
 </style>
 </head>
 <body>
@@ -173,15 +198,30 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     else if (lvl != null && (e.type === 'fix' || (e.type === 'unify' && !e.planned))) lvl = e.left != null ? e.left : Math.max(0, lvl - (e.places || 0));
     else if (lvl != null && e.type === 'undo') lvl += e.places || 0;
     if (lvl != null) pts.push([t, lvl]); }
-  const chart = () => { if (pts.length < 2) return ''; const W = 520, H = 150, t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1, mx = Math.max(1, ...pts.map((p) => p[1]));
-    const X = (t) => 8 + (t - t0) / Math.max(1, t1 - t0) * (W - 16), Y = (v) => 14 + (1 - v / mx) * (H - 34);
-    let d = `M${X(pts[0][0])},${Y(pts[0][1])}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i][0])} V${Y(pts[i][1])}`;
-    const area = d + ` V${H - 20} H${X(pts[0][0])} Z`;
-    return `<figure class="curve"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Places off the style went from ${n(pts[0][1])} to ${n(pts[pts.length - 1][1])}"><path class="ar" d="${area}"/><path class="ln" d="${d}" pathLength="1"/><circle cx="${X(pts[0][0])}" cy="${Y(pts[0][1])}" r="4" class="p0"/><circle cx="${X(pts[pts.length - 1][0])}" cy="${Y(pts[pts.length - 1][1])}" r="5" class="p1"/><text x="${X(pts[0][0])}" y="${Y(pts[0][1]) - 10}">${n(pts[0][1])}</text><text x="${X(pts[pts.length - 1][0]) - 10}" y="${Y(pts[pts.length - 1][1]) - 10}" text-anchor="end" class="b">${n(pts[pts.length - 1][1])}</text></svg><figcaption>Places off the style, over time</figcaption></figure>`; };
+  // milestones: each time the number off the style changed (equal values merge into the later step)
+  const ms = []; { let lv = null;
+    for (const e of EV) { let v = null, lab = '';
+      if (e.type === 'check') { v = e.ok ? 0 : (e.places || 0); lab = lv == null ? 'First check' : v === 0 ? 'All in style' : e.kept && e.kept >= v ? 'Kept on purpose' : 'Checked'; }
+      else if (lv != null && (e.type === 'fix' || (e.type === 'unify' && !e.planned))) { v = e.left != null ? e.left : Math.max(0, lv - (e.places || 0)); lab = e.type === 'unify' ? 'Unified' : e.after_check ? 'Fixed after a check' : 'Fixed'; }
+      else if (lv != null && e.type === 'undo') { v = lv + (e.places || 0); lab = 'Undone'; }
+      if (v == null) continue; lv = v; const m = { v, lab, at: e.at };
+      if (ms.length && ms[ms.length - 1].v === v) ms[ms.length - 1] = m; else ms.push(m); } }
+  const tday = (a) => { const d = new Date(a); return d.toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+  const chart = () => { if (ms.length < 2) return ''; const mx = Math.max(1, ...ms.map((m) => m.v)), last = ms[ms.length - 1];
+    const label = `Places off the style went ${ms.map((m) => n(m.v)).join(', then ')}`;
+    if (ms.length <= 8) return `<figure class="ms" style="--n:${ms.length}" aria-label="${label}"><ol>${ms.map((m, i) => { const now = i === ms.length - 1;
+      return `<li class="${now ? 'now' : ''}" style="--s:${(.36 + .64 * Math.sqrt(m.v / mx)).toFixed(3)};--d:${i * 180}ms"><b>${n(m.v)}${now ? STAR : ''}</b><i></i><span class="l">${m.lab}</span><span class="t">${tday(m.at)}</span></li>`; }).join('')}</ol><figcaption>Places off the style, step by step</figcaption></figure>`;
+    // long projects: a smooth area, marked at the start, the end and the two biggest drops
+    const W = 1000, H = 200, t0 = new Date(ms[0].at).getTime(), t1 = Math.max(t0 + 1, new Date(last.at).getTime());
+    const X = (m) => 12 + (new Date(m.at).getTime() - t0) / (t1 - t0) * (W - 24), Y = (v) => 28 + (1 - v / mx) * (H - 56);
+    let d = `M${X(ms[0])},${Y(ms[0].v)}`; for (let i = 1; i < ms.length; i++) { const a = ms[i - 1], b = ms[i], h = (X(b) - X(a)) / 2; d += ` C${X(a) + h},${Y(a.v)} ${X(b) - h},${Y(b.v)} ${X(b)},${Y(b.v)}`; }
+    const drops = ms.map((m, i) => [i, i ? ms[i - 1].v - m.v : 0]).sort((a, b) => b[1] - a[1]).slice(0, 2).filter((x) => x[1] > 0).map((x) => x[0]);
+    const keys = [...new Set([0, ...drops, ms.length - 1])].sort((a, b) => a - b);
+    return `<figure class="mcurve" aria-label="${label}"><svg viewBox="0 0 ${W} ${H}" role="img"><path class="ar" d="${d} V${H - 14} H${X(ms[0])} Z"/><path class="ln" d="${d}" pathLength="1"/>${keys.map((k) => { const m = ms[k], now = k === ms.length - 1; return `<circle cx="${X(m)}" cy="${Y(m.v)}" r="${now ? 6 : 4}" class="${now ? 'p1' : 'p0'}"/><text x="${X(m)}" y="${Y(m.v) - 14}" text-anchor="${k === 0 ? 'start' : now ? 'end' : 'middle'}" class="${now ? 'b' : ''}">${n(m.v)}</text>`; }).join('')}</svg><figcaption>Places off the style, over time</figcaption></figure>`; };
   const hero = `<section class="hero tlh"><div><p class="eb">This project, in style</p>
     <h1 class="big">${n(unified)}${STAR}</h1>
     <p class="lead"><b>${pl(unified, 'place')} brought into your style</b> over ${pl(days, 'day')}.${leftNow != null ? (leftNow ? ` ${n(leftNow)} left${keptNow >= leftNow ? ', all kept on purpose' : ''}.` : ' Nothing left off the style.') : ''}</p>
-    <ul class="facts"><li><b>${n(days)}</b><span>${days === 1 ? 'day' : 'days'}</span></li><li><b>${n(EV.length)}</b><span>steps</span></li><li><b>${n(checks.length)}</b><span>checks</span></li><li><b>${n(learned)}</b><span>style values</span></li></ul></div>${chart()}</section>`;
+    <ul class="facts"><li><b>${n(days)}</b><span>${days === 1 ? 'day' : 'days'}</span></li><li><b>${n(EV.length)}</b><span>steps</span></li><li><b>${n(checks.length)}</b><span>checks</span></li><li><b>${n(learned)}</b><span>style values</span></li></ul></div></section>${chart()}`;
   const kinds = Object.keys(byK).length ? `<ul class="kinds tlk">${KINDS.filter((k) => byK[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${byK[k] / Math.max(...Object.values(byK)) * 100}"></b></span><span class="n">${n(byK[k])}</span></li>`).join('')}</ul>` : '';
   // filters
   const F = [['', 'Everything'], ['fix', 'Fixes'], ['check', 'Checks'], ['style', 'Style'], ['undo', 'Undo']];
@@ -211,9 +251,90 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
   $('.tl').addEventListener('click', (e) => { const b = e.target.closest('.hd[aria-expanded]'); if (b) { const o = b.closest('.ev').classList.toggle('open'); b.setAttribute('aria-expanded', o); } });
   $$('.filters button').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.f; $$('.filters button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.tl .ev').forEach((li) => li.hidden = !!f && li.dataset.g !== f); $$('.tl .day').forEach((h) => { let x = h.nextElementSibling, any = false; while (x && !x.classList.contains('day')) { if (!x.hidden) any = true; x = x.nextElementSibling; } h.hidden = !any; }); }));
   // share card from the timeline (numbers only, drawn here, never uploaded)
+  // share menu: image, posts, README badge. Everything is made on this computer; posting only opens the site's own composer.
+  function shareMenu(dlg, o) { // o: { blob, before, after }
+    const $q = (s) => dlg.querySelector(s), $$q = (s) => [...dlg.querySelectorAll(s)];
+    const PAGE = 'https://lineandstoneco.com/picker/';
+    const has = o.before != null && o.after != null && o.before > o.after;
+    const nums = has ? `${o.before.toLocaleString('en')} → ${o.after.toLocaleString('en')}` : '';
+    const post = has ? `${nums} places off the style in my project. Kept in style by Picker` : 'My project, kept in style by Picker';
+    const NETS = { x: (t) => `https://x.com/intent/post?text=${encodeURIComponent(t)}&url=${encodeURIComponent(PAGE)}`,
+      li: (t) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t + ' ' + PAGE)}`,
+      bsky: (t) => `https://bsky.app/intent/compose?text=${encodeURIComponent(t + ' ' + PAGE)}`,
+      th: (t) => `https://www.threads.net/intent/post?text=${encodeURIComponent(t + ' ' + PAGE)}` };
+    const say = (btn, t) => { const el = btn.querySelector('span') || btn; const v = el.textContent; el.textContent = t; setTimeout(() => el.textContent = v, 2600); };
+    const copyImg = async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await o.blob() })]); return true; } catch { return false; } };
+    const copyText = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; dlg.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } };
+    $$q('.nets button[data-n]').forEach((b) => b.addEventListener('click', async () => {
+      const n = b.dataset.n; if (n === 'more') { const m = $q('.nets.more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
+      const w = window.open('about:blank', '_blank'); const ok = await copyImg();
+      if (w) { w.opener = null; w.location.href = NETS[n](post); }
+      $q('.tip').textContent = ok ? 'Image copied. Paste it into the post.' : 'Save the image first, then add it to the post.'; }));
+    // README badge
+    let theme = 'light', fmt = 'md';
+    const C = { light: { bg: '#FFFFFF', bd: '#E5DED3', tx: '#2A1F18', r: '#F6F3EE', n: '#2A1F18', m: '#8A7D70' }, dark: { bg: '#1F1813', bd: '#3A2E25', tx: '#F6EFE3', r: '#2B221C', n: '#F6EFE3', m: '#A89A8B' } };
+    const meas = document.createElement('canvas').getContext('2d');
+    const FONT = 'Inter,-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif';
+    const wOf = (t, wt) => { meas.font = `${wt} 12px ${FONT}`; return Math.ceil(meas.measureText(t).width); };
+    const xe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const svg = (th) => { const c = C[th], L = 'Kept in style by Picker', h = 28, ic = 16, pl = 8;
+      const lw = pl + ic + 6 + wOf(L, 600) + 10, rw = has ? wOf(nums, 600) + 20 : 0, W = lw + rw;
+      const icon = MARK24.replace(/id="c"/g, 'id="pk"').replace(/url\(#c\)/g, 'url(#pk)').replace(/ xmlns:c2pa="[^"]*"/, '').replace(/<c2pa:manifest[\s\S]*?<\/c2pa:manifest>/g, '').replace('<svg ', `<svg x="${pl}" y="${(h - ic) / 2}" `).replace(/width="24" height="24"/, `width="${ic}" height="${ic}"`);
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" role="img" aria-label="${xe(L + (has ? ' · ' + nums : ''))}"><title>${xe(L + (has ? ' · ' + nums : ''))}</title>`
+        + `<rect x=".5" y=".5" width="${W - 1}" height="${h - 1}" rx="6" fill="${c.bg}" stroke="${c.bd}"/>`
+        + (has ? `<path d="M${lw} .5H${W - 6.5}a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H${lw}z" fill="${c.r}"/><path d="M${lw} 1v26" stroke="${c.bd}"/>` : '')
+        + icon + `<g font-family="${FONT}" font-size="12" font-weight="600"><text x="${pl + ic + 6}" y="18" fill="${c.tx}">${L}</text>`
+        + (has ? `<text x="${lw + 10}" y="18" fill="${c.n}">${xe(nums)}</text>` : '') + `</g></svg>`; };
+    const file = (th) => `.github/picker-badge-${th}.svg`;
+    const md = (th) => `[![Kept in style by Picker${has ? ' · ' + nums : ''}](${file(th)})](${PAGE})`;
+    const out = () => fmt === 'md' ? md(theme) : svg(theme);
+    const paint = () => { $q('.bdg .pre').dataset.t = theme; $q('.bdg .pre').innerHTML = svg(theme); $q('.bdg code').textContent = out();
+      $q('.bdg .how').textContent = fmt === 'md' ? `Save the SVG to ${file(theme)} in your project, then paste this into README.md.` : `Save it as ${file(theme)}, or paste it where SVG is accepted.`; };
+    $$q('.bdg .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (b.dataset.th) theme = b.dataset.th; if (b.dataset.f) fmt = b.dataset.f; paint(); })));
+    $q('#bcopy').addEventListener('click', async (e) => say(e.currentTarget, (await copyText(out())) ? 'Copied' : 'Select the text to copy it'));
+    $q('#bsave').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg(theme)], { type: 'image/svg+xml' })); a.download = `picker-badge-${theme}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
+    paint();
+  }
+  // share poster: one composition for the report and the timeline, drawn on this computer
+  function poster(c, W, H, o) { // o: { portrait, before, after, path:[n], facts, mark, star, shot, SERIF, SANS, alt, altCap }
+    const P = o.portrait ? 88 : 96, INK = '#2A1F18', MUTED = '#6B5E52', FAINT = '#B9AEA2', RULE = '#E9E2D8', SANS = o.SANS, SERIF = o.SERIF;
+    const nf = (v) => Number(v).toLocaleString('en');
+    const T = (t, x, y, f, col, al = 'left', ls = '0px') => { c.font = f; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'alphabetic'; c.letterSpacing = ls; c.fillText(t, x, y); const w = c.measureText(t).width; c.letterSpacing = '0px'; return w; };
+    c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
+    const good = o.before != null && o.after != null && o.before > o.after;
+    const focal = good ? o.after : o.alt;
+    // eyebrow + headline
+    T('MY PROJECT', P, P + 18, `600 19px ${SANS}`, '#B23A2B', 'left', '4px');
+    const hy = o.portrait ? P + 136 : P + 148;
+    T('Kept in style.', P - 4, hy, `italic 400 ${o.portrait ? 96 : 104}px ${SERIF}`, INK);
+    if (o.facts) T(o.facts, o.portrait ? P : W - P, o.portrait ? hy + 56 : P + 18, `500 ${o.portrait ? 24 : 21}px ${SANS}`, MUTED, o.portrait ? 'left' : 'right', '.5px');
+    // the "before" number, drawn as an outline, large, behind
+    const fy = o.portrait ? H - P - 252 : H - P - 140; // baseline of the focal number
+    const shot = o.shot && o.shot.complete && o.shot.naturalWidth ? o.shot : null;
+    if (shot) { const bx = o.portrait ? P : 820, by = o.portrait ? hy + 100 : P + 64, bw = o.portrait ? W - P * 2 : W - P - 820, bh = o.portrait ? 400 : fy - P - 64 + 40;
+      c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 20); c.fillStyle = '#F6F3EE'; c.fill(); c.clip(); const s = bw / shot.naturalWidth; c.drawImage(shot, bx, by, bw, shot.naturalHeight * s); c.restore();
+      c.save(); c.beginPath(); c.roundRect(bx, by, bw, bh, 20); c.strokeStyle = RULE; c.lineWidth = 2; c.stroke(); c.restore();
+    } else if (good) { const px = o.portrait ? 520 : 470; c.font = `500 ${px}px ${SERIF}`; c.textAlign = 'right'; c.lineWidth = 2.5; c.strokeStyle = '#DED5CA'; c.strokeText(nf(o.before), W - P + 6, o.portrait ? fy - 250 : fy); }
+    // the focal number with the star
+    const fpx = o.portrait ? 330 : 300, fw = T(nf(focal), P - 8, fy, `500 ${fpx}px ${SERIF}`, INK);
+    if (o.star.complete) c.drawImage(o.star, P - 8 + fw + fpx * .04, fy - fpx * .74, fpx * .24, fpx * .24);
+    // caption: what the number is, and the path it took
+    const cx = o.portrait ? P : P + fw + fpx * .34, cy = o.portrait ? fy + 72 : fy - 54;
+    T(good ? 'places off the style' : o.altCap, cx, cy, `400 ${o.portrait ? 30 : 28}px ${SANS}`, MUTED);
+    if (good) { const path = (o.path && o.path.length > 1 ? o.path : [o.before, o.after]).slice(-5); let x = cx; const py = cy + (o.portrait ? 58 : 52), f = `500 ${o.portrait ? 42 : 40}px ${SERIF}`;
+      path.forEach((v, i) => { const last = i === path.length - 1; x += T(nf(v), x, py, f, last ? INK : FAINT); if (!last) x += T('  →  ', x, py - 4, `400 ${o.portrait ? 26 : 24}px ${SANS}`, FAINT); }); }
+    // footer: the full mark (stone + seal), then the name
+    const ly = H - P - 50; c.fillStyle = RULE; c.fillRect(P, ly, W - P * 2, 2);
+    const mh = 50, mw = mh * 317 / 375; if (o.mark.complete) c.drawImage(o.mark, P, ly + 22, mw, mh);
+    const nx = P + mw + 16, ny = ly + 58; const w1 = T('Picker', nx, ny, `600 26px ${SANS}`, INK); T(' by LINE & STONE', nx + w1, ny, `400 22px ${SANS}`, MUTED);
+    T('lineandstoneco.com/picker', W - P, ny, `400 22px ${SANS}`, MUTED, 'right');
+  }
   const sb = $('#share'); if (sb) {
     const dlg = document.createElement('dialog'); dlg.className = 'sh';
-    dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="in"><div class="pv"><canvas id="card"></canvas></div><div class="side"><h2>Share this project</h2><div><p class="lbl">Size</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="xhs">RedNote · 3:4</button></div></div><p class="fine">Numbers only: no file names, values or code. Made on this computer, never uploaded.</p><div class="acts"><button type="button" class="p" id="save">Save image</button><button type="button" class="g" id="copy">Copy image</button></div></div></div>`;
+    dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="in"><div class="pv"><canvas id="card"></canvas></div><div class="side"><h2>Share this project</h2><div><p class="lbl">Size</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="p45">Portrait · 4:5</button></div></div><p class="fine">Numbers only: no file names, values or code. Made on this computer, never uploaded.</p><div class="acts"><button type="button" class="p" id="save">Save image</button><button type="button" class="g" id="copy">Copy image</button></div>
+      <div><p class="lbl">Post to</p><div class="nets"><button type="button" data-n="x">X</button><button type="button" data-n="li">LinkedIn</button><button type="button" data-n="more" aria-expanded="false">More</button></div><div class="nets more" hidden><button type="button" data-n="bsky">Bluesky</button><button type="button" data-n="th">Threads</button></div><p class="fine tip">Opens the post with the image copied, ready to paste.</p></div>
+      <div class="bdg"><p class="lbl">README badge</p><div class="pre" aria-hidden="true"></div><div class="seg"><button type="button" aria-pressed="true" data-th="light">Light</button><button type="button" aria-pressed="false" data-th="dark">Dark</button></div><div class="seg"><button type="button" aria-pressed="true" data-f="md">Markdown</button><button type="button" aria-pressed="false" data-f="svg">SVG</button></div><code></code><p class="fine how"></p><div class="bacts"><button type="button" id="bcopy"><span>Copy</span></button><button type="button" id="bsave">Save SVG</button></div></div></div></div>`;
     document.body.appendChild(dlg); const cv = $('#card', dlg), c = cv.getContext('2d'); let size = 'x';
     const SERIF = '"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', SANS = 'Inter,-apple-system,"Segoe UI",system-ui,sans-serif';
     const mk = new Image(); mk.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARK); const st = new Image(); st.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(STAR.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('currentColor', '#D9A637'));
@@ -221,15 +342,9 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     const curve = (x, y, w, h) => { if (pts.length < 2) return; const t0 = pts[0][0], t1 = pts[pts.length - 1][0], mx = Math.max(1, ...pts.map((p) => p[1])); const X = (t) => x + (t - t0) / Math.max(1, t1 - t0) * w, Y = (v) => y + (1 - v / mx) * h;
       c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) { c.lineTo(X(pts[i][0]), Y(pts[i - 1][1])); c.lineTo(X(pts[i][0]), Y(pts[i][1])); } c.lineTo(X(pts[pts.length - 1][0]), y + h); c.lineTo(X(pts[0][0]), y + h); c.closePath(); c.fillStyle = '#F6F3EE'; c.fill();
       c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) { c.lineTo(X(pts[i][0]), Y(pts[i - 1][1])); c.lineTo(X(pts[i][0]), Y(pts[i][1])); } c.strokeStyle = '#2A1F18'; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(); };
-    const draw = () => { const X = size === 'x', W = X ? 1600 : 1080, H = X ? 900 : 1440, P = X ? 88 : 80; cv.width = W; cv.height = H; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
-      T('MY PROJECT, IN STYLE', P, P + 22, `600 22px ${SANS}`, '#B23A2B');
-      const px = X ? 200 : 220; const w = T(n(unified), P, P + 40 + px * .82, `500 ${px}px ${SERIF}`, '#2A1F18'); if (st.complete) c.drawImage(st, P + w + 12, P + 40 + px * .82 - px * .76, px * .28, px * .28);
-      T(`places brought into style over ${pl(days, 'day')}`, P, P + 40 + px * .82 + 56, `400 30px ${SANS}`, '#6B5E52');
-      const facts = [[n(days), days === 1 ? 'day' : 'days'], [n(checks.length), 'checks'], [n(learned), 'style values'], [leftNow != null ? n(leftNow) : '–', 'left, kept on purpose']];
-      const fy = X ? P + 470 : P + 500; facts.forEach(([v, l], i) => { const fx = P + (X ? i * 260 : (i % 2) * 460), yy = X ? fy : fy + Math.floor(i / 2) * 150; T(v, fx, yy + 60, `500 64px ${SERIF}`, '#2A1F18'); T(l, fx, yy + 100, `500 24px ${SANS}`, '#6B5E52'); });
-      if (X) curve(1120, P + 60, W - 1120 - P, 300); else curve(P, P + 830, W - P * 2, 300);
-      c.fillStyle = '#ECE6DC'; c.fillRect(P, H - P - 32, W - P * 2, 2); const mh = 56, mw = mh * 317 / 375; if (mk.complete) c.drawImage(mk, P, H - P - 6 - mh + 34, mw, mh);
-      T('Kept in style by Picker', P + mw + 16, H - P + 24, `600 26px ${SANS}`, '#2A1F18'); T('lineandstoneco.com/picker', W - P, H - P + 24, `400 24px ${SANS}`, '#6B5E52', 'right'); };
+    const draw = () => { const X = size === 'x', W = X ? 1600 : 1080, H = X ? 900 : 1350; cv.width = W; cv.height = H;
+      const facts = `${pl(days, 'day')}   ·   ${pl(checks.length, 'check')}   ·   ${n(learned)} style values`;
+      poster(c, W, H, { portrait: !X, before: ms.length ? ms[0].v : null, after: ms.length ? ms[ms.length - 1].v : null, path: ms.map((m) => m.v), facts, mark: mk, star: st, shot: null, SERIF, SANS, alt: unified, altCap: 'places brought into your style' }); };
     [mk, st].forEach((im) => im.onload = draw);
     $$('#sz button', dlg).forEach((b) => b.addEventListener('click', () => { size = b.dataset.s; $$('#sz button', dlg).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
     const blob = () => new Promise((res, rej) => cv.toBlob((b) => b ? res(b) : rej(), 'image/png'));
@@ -237,6 +352,7 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     $('#copy', dlg).onclick = async (ev) => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await blob() })]); ev.target.textContent = 'Copied'; } catch { ev.target.textContent = 'Right-click the image to copy it'; } setTimeout(() => ev.target.textContent = 'Copy image', 2400); };
     $('.x', dlg).onclick = () => dlg.close(); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     sb.onclick = () => { draw(); dlg.showModal(); };
+    shareMenu(dlg, { blob, before: checks.length ? Math.max(...checks.map((e) => e.places || 0)) : null, after: leftNow });
   }
 })();
 
