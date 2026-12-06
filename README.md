@@ -16,6 +16,8 @@ After every unify or fix, your assistant answers in one line with a **before/aft
 
 Every piece of work is also added to `.picker/timeline.jsonl` (when the style was set, what was unified or fixed, what each check found, what was undone), so a project keeps the whole story of what Picker did for it.
 
+The buttons on the before/after page work right away: **Keep** leaves a place as it is and Picker stops reporting it (it is noted in `.picker/STYLE.md` as an allowed exception), **Change** puts in the value from your style (Pro), and **Undo** takes either back. There is no "submit" step. The page talks only to Picker on your own computer (`127.0.0.1`, with a one-time key that other web pages cannot read); nothing goes online. The buttons work while your AI tool is open; to open the page with working buttons at any other time, run `npx -y @lineandstone/icons-mcp report` in the project folder.
+
 Changed your mind? Say **"undo"**: Picker puts back its latest change (a fix, a unify, or a change to the project style), one change per call, newest first. It keeps the files as they were in `.picker/undo/` on your computer (the last 20 changes) and never overwrites a file you edited again since, unless you say so.
 
 Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.

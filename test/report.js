@@ -24,7 +24,7 @@ for (const plan of ['pro', 'free']) {
   await s.tool('propose_style', { path: proj }); await s.tool('confirm_style', { path: proj, rule: false });
   writeFileSync(join(proj, 'new.css'), '.n{color:#2b1f18}\n.m{color:#0055ff}');
   const ck = await s.tool('check_style', { path: proj });
-  assert.match(ck.beforeAfter || '', /^file:.*\.picker\/report\.html$/, plan + ' check link');
+  assert.match(ck.beforeAfter || '', /^http:\/\/127\.0\.0\.1:\d+\/[0-9a-f]{12}\/report\.html$/, plan + ' check link (the live page)');
   const data = JSON.parse(readFileSync(join(proj, '.picker/report.json'), 'utf8'));
   assert.equal(data.counts.review, 2);
   assert.equal(data.fix.url ? 'free' : 'pro', plan);

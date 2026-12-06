@@ -15,6 +15,8 @@ import { config, save, licence, setLicence, project, setProject } from '../lib/c
 import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
 import { writeReport, fromIcons, openReport, newRun } from '../lib/report.js';
+import { startLive, liveUrl, register, idle, hold } from '../lib/live.js';
+import { actions, takeNotes } from '../lib/actions.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 import { begin, end, keep, undo } from '../lib/undo.js';
 import { logRun, logStyle, log as logEvent } from '../lib/timeline.js';
@@ -98,7 +100,15 @@ async function reported(a, tool, run, { applied = true, before = null, screens: 
     screens = tool === 'check_ui' ? await captureNow(root, app, items, rid).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
   }
   const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid });
-  return w ? { ...rest, beforeAfter: w.url, ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
+  return w ? { ...rest, beforeAfter: await live(root, w.url), ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
+}
+
+// The page's buttons act directly (lib/live.js): the link goes to Picker's own local address while Picker runs.
+const LIVE = actions({ engine: () => engine(V), fixAll: async (root) => { const r = await call('fix_style', { path: root }); return { ...r, page: r.beforeAfter || null }; } });
+async function live(root, fileUrl, page = 'report.html') {
+  if (!fileUrl || process.env.PICKER_NO_LIVE) return fileUrl;
+  if (!(await startLive(LIVE))) return fileUrl;
+  register(root); return liveUrl(root, page) || fileUrl;
 }
 
 async function call(name, a = {}) {
@@ -119,7 +129,7 @@ async function call(name, a = {}) {
     case 'fix_style': try { const e = await engine(V); return await reported(a, 'fix_style', () => e.fixStyle(a), { before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
     case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
-    case 'check_ui': { const app = a.app ? appOf(a) : null; return checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); }
+    case 'check_ui': { const app = a.app ? appOf(a) : null; const r = await checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); if (r.beforeAfter) r.beforeAfter = await live(resolve(a.path || process.cwd()), r.beforeAfter); return r; }
     case 'set_style': {
       const r = await setStyle(resolve(a.path || process.cwd()), a, V);
       if (!r.error) try { logEvent(resolve(a.path || process.cwd()), 'learn', { tool: 'set_style', places: 1, by_kind: { icon: 1 } }); } catch {}
@@ -157,8 +167,10 @@ async function handle(msg) {
     if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
     if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
     if (method === 'tools/call') {
-      const r = await call(params.name, params.arguments || {});
-      return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: params.name === 'check_ui' ? asText(r) : JSON.stringify(r) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
+      let r = await call(params.name, params.arguments || {});
+      // clicks on the before/after page since the last call, so the assistant does not work from an old picture
+      const fromPage = takeNotes(); if (fromPage.length) r = { ...r, fromPage };
+      return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: params.name === 'check_ui' ? [asText(r), ...(r.fromPage || [])].join('\n') : JSON.stringify(r) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
     }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + method } };
   } catch (e) { return { jsonrpc: '2.0', id, error: { code: e.code || -32603, message: e.message } }; }
@@ -168,10 +180,18 @@ if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the Claude Code hook. Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.
+// `npx -y @lineandstone/icons-mcp report` (or timeline): open the page with its buttons working, and stay until it
+// has not been used for 30 minutes. Without a free local port the page opens as a file (view only).
 if (process.argv[2] === 'report' || process.argv[2] === 'timeline') {
-  if (!openReport(resolve(process.argv[3] || process.cwd()), process.argv[2] === 'timeline' ? 'timeline.html' : 'report.html')) { process.stderr.write('No Picker report in this project yet.\n'); process.exit(1); }
-  process.exit(0);
+  const root = resolve(process.argv[3] || process.cwd()), page = process.argv[2] === 'timeline' ? 'timeline.html' : 'report.html';
+  const url = await live(root, 'file', page);
+  if (!openReport(root, page, url !== 'file' ? url : null)) { process.stderr.write('No Picker report in this project yet.\n'); process.exit(1); }
+  if (url === 'file') process.exit(0);
+  process.stdout.write(`Picker page: ${url}\nThe buttons on the page work while this runs. Press Ctrl+C to stop.\n`);
+  hold(); setInterval(() => { if (idle() > 30 * 60e3) process.exit(0); }, 60e3).unref();
+  await new Promise(() => {}); // the open server keeps this process running
 }
+
 if (process.argv[2] === 'check') {
   let input = {}; try { if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
   if (input.stop_hook_active) process.exit(0); // never loop: Picker speaks once per finished task
