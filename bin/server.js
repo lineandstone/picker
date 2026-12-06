@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { config, save, licence, setLicence, project, setProject } from '../lib/config.js';
 import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
-import { writeReport, fromIcons, openReport } from '../lib/report.js';
+import { writeReport, fromIcons, openReport, newRun } from '../lib/report.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 import { begin, end, keep, undo } from '../lib/undo.js';
 import { logRun, logStyle, log as logEvent } from '../lib/timeline.js';
@@ -83,21 +83,21 @@ function appOf(a) {
   return url ? { url, pages: a.pages } : null;
 }
 async function reported(a, tool, run, { applied = true, before = null, screens: shoot = true } = {}) {
-  const root = resolve(a.path || process.cwd()), app = shoot ? appOf(a) : null;
+  const root = resolve(a.path || process.cwd()), app = shoot ? appOf(a) : null, rid = newRun();
   // screens before the change, with where each place to change is
   let cap = null;
-  if (app && before) { const items = await before().catch(() => []); cap = await captureBefore(root, app, items).catch(() => null); }
+  if (app && before) { const items = await before().catch(() => []); cap = await captureBefore(root, app, items, rid).catch(() => null); }
   begin(root, tool);
   let r; try { r = await run(); } finally { end(r && r.summary); }
   if (!r || r.error || !r.report) return r;
   const { report, ...rest } = r;
-  try { if (tool === 'check_ui' ? report.review.length : true) logRun(root, tool, report); } catch {}
+  try { if (tool === 'check_ui' ? report.review.length : true) logRun(root, tool, report, `report-${rid}.html`); } catch {}
   let screens = [];
   if (app) {
     const items = (tool === 'check_ui' ? report.review : report.fixed).map(labelled);
-    screens = tool === 'check_ui' ? await captureNow(root, app, items).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
+    screens = tool === 'check_ui' ? await captureNow(root, app, items, rid).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
   }
-  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens });
+  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens, rid });
   return w ? { ...rest, beforeAfter: w.url, ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
 }
 
@@ -168,8 +168,8 @@ if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the Claude Code hook. Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.
-if (process.argv[2] === 'report') {
-  if (!openReport(resolve(process.argv[3] || process.cwd()))) { process.stderr.write('No Picker report in this project yet.\n'); process.exit(1); }
+if (process.argv[2] === 'report' || process.argv[2] === 'timeline') {
+  if (!openReport(resolve(process.argv[3] || process.cwd()), process.argv[2] === 'timeline' ? 'timeline.html' : 'report.html')) { process.stderr.write('No Picker report in this project yet.\n'); process.exit(1); }
   process.exit(0);
 }
 if (process.argv[2] === 'check') {

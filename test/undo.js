@@ -59,4 +59,7 @@ const T = read(D), types = T.map((e) => e.type);
 assert.ok(types.includes('style') && types.includes('fix') && types.includes('undo') && types.includes('unify'), types.join(','));
 const fx = T.find((e) => e.type === 'fix'); assert.ok(fx.places >= 1 && fx.by_kind.color >= 1 && fx.files.includes('new.css'));
 const sy = JSON.stringify(toSync(T)); assert.ok(!sy.includes('new.css') && !sy.includes('#2'), 'sync has no file names or values');
+assert.ok(existsSync(join(D, '.picker/timeline.html')) && readFileSync(join(D, '.picker/timeline.html'), 'utf8').includes('"type":"fix"'), 'timeline page');
+assert.ok(fx.report && existsSync(join(D, '.picker', fx.report)), 'each fix opens its own report');
+assert.equal(JSON.parse(readFileSync(join(D, '.picker/report.json'), 'utf8')).timeline, 'timeline.html');
 console.log('timeline OK', types.join(' '));

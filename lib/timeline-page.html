@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>This project · Picker</title>
+<!-- Picker project timeline, design v1 (design thread, 2026-12-06). Self-contained, opens from file://. Picker fills PICKER_TIMELINE (events from .picker/timeline.jsonl). -->
+<style>
+:root{--bg:#fff;--soft:#F6F3EE;--soft2:#EFE9E1;--ink:#2A1F18;--muted:#6B5E52;--faint:#A89C90;--line:#ECE6DC;--gold:#D9A637;--verm:#B23A2B;
+--del:#FBECE8;--delk:#B23A2B;--add:#E7F2EA;--addk:#2F6B4F;--k-font:#B23A2B;--k-spacing:#2F6B4F;--k-radius:#8A5A12;--k-color:#5B4A9E;--k-icon:#284672;
+--serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#17110D;--soft:#211913;--soft2:#2B2119;--ink:#F6EFE3;--muted:#B8A894;--faint:#7D6E60;--line:#3A2D23;
+--del:#3A1E19;--delk:#F0A493;--add:#1B2E22;--addk:#9CD3B0;--k-font:#F0A493;--k-spacing:#9CD3B0;--k-radius:#E8C27A;--k-color:#C3B4F0;--k-icon:#A9C3EE;color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+.star{display:inline-block;width:1em;height:1em;color:var(--gold);flex:none}
+code,.mono{font-family:var(--mono)}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600}.brand .star{width:18px;height:18px}
+.brand small{font-weight:500;color:var(--muted);font-size:14px;padding-left:12px;border-left:1px solid var(--line)}
+.sp{flex:1}.when{font-size:13px;color:var(--muted)}
+.plan{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.plan.pro{background:var(--ink);color:var(--bg)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:end;padding:56px 0 40px}
+.eb{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--verm);margin:0 0 14px}
+@media (prefers-color-scheme:dark){.eb{color:#F0A493}}
+.big{font:500 clamp(64px,10vw,112px)/.9 var(--serif);margin:0;display:flex;align-items:flex-start;gap:.08em;letter-spacing:-.01em}
+.big .star{width:.32em;height:.32em;margin-top:.1em}.big s{color:var(--faint);text-decoration-thickness:.04em}.big .to{color:var(--faint);font-size:.5em;align-self:center;margin:0 .1em}
+.kinds .t{position:relative}.kinds .t b.bf{position:absolute;inset:0 auto 0 0;opacity:.25}.kinds .t b.af2{position:absolute;inset:0 auto 0 0}.kinds .n{white-space:nowrap}.kinds .n small{color:var(--faint);font-weight:400;margin-right:4px}
+.kinds li{grid-template-columns:96px minmax(0,1fr) 64px}
+.lead{font-size:18px;line-height:1.5;margin:18px 0 0;color:var(--muted);max-width:30em}.lead b{color:var(--ink);font-weight:600}
+.note{display:inline-flex;align-items:center;gap:8px;margin:16px 0 0;font-size:13.5px;color:var(--muted);background:var(--soft);border-radius:999px;padding:6px 12px}
+.note i{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.kinds{display:grid;gap:14px;margin:0;padding:0;list-style:none}
+.kinds li{display:grid;grid-template-columns:96px minmax(0,1fr) 40px;gap:14px;align-items:center;font-size:14px}
+.kinds .t{height:8px;border-radius:999px;background:var(--soft);overflow:hidden}
+.kinds .t b{display:block;height:100%;border-radius:999px;background:currentColor;width:0;transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+.kinds .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+.k-font{color:var(--k-font)}.k-spacing{color:var(--k-spacing)}.k-radius{color:var(--k-radius)}.k-color{color:var(--k-color)}.k-icon{color:var(--k-icon)}
+.kinds li span:first-child{color:var(--ink)}
+.allgood{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--muted)}
+
+/* share */
+.share{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13.5px;font-weight:600}
+.share svg{width:16px;height:16px}
+dialog.sh{border:0;padding:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(960px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 40px 80px -20px rgba(0,0,0,.45)}
+dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
+.sh .in{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:0}
+.sh .pv{background:var(--soft);display:grid;place-items:center;padding:24px;min-height:360px}
+.sh canvas{max-width:100%;max-height:calc(100vh - 120px);height:auto;border-radius:12px;box-shadow:0 20px 40px -24px rgba(0,0,0,.4)}
+.sh .side{padding:24px;display:flex;flex-direction:column;gap:18px}
+.sh h2{font:500 28px/1.1 var(--serif);margin:0}
+.sh .lbl{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sh .seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:2px}
+.sh .seg button{flex:1;border:0;background:none;cursor:pointer;border-radius:9px;padding:8px 6px;font-size:13px;color:var(--muted)}
+.sh .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.sh label.ck{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}.sh label.ck input{margin:3px 0 0;accent-color:var(--ink)}
+.sh label.ck small{display:block;color:var(--muted);font-size:12.5px}
+.sh .acts{display:grid;gap:8px;margin-top:auto}
+.sh .acts button{border:0;cursor:pointer;height:44px;border-radius:12px;font-size:14px;font-weight:600}
+.sh .acts .p{background:var(--ink);color:var(--bg)}.sh .acts .g{background:var(--soft);color:var(--ink)}
+.sh .fine{font-size:12.5px;color:var(--muted);margin:0}
+.sh .x{position:absolute;top:12px;right:12px;border:0;background:var(--bg);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;color:var(--muted)}
+.kept-by{display:inline-flex;align-items:center;gap:8px;color:var(--muted);text-decoration:none}.kept-by:hover{color:var(--ink)}.kept-by svg{width:18px;height:18px;flex:none}
+@media (max-width:720px){.sh .in{grid-template-columns:1fr}.sh .pv{padding:16px;min-height:0}.share span{display:none}.share{padding:0 10px}}
+
+.foot{border-top:1px solid var(--line);padding:22px 0 0;margin-top:36px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between;font-size:13px;color:var(--muted)}
+.foot code{font-size:12.5px;background:var(--soft);padding:2px 7px;border-radius:6px;color:var(--ink)}
+.hero.tlh{align-items:center}
+@media (max-width:860px){.hero{grid-template-columns:1fr;gap:28px;padding:40px 0 28px}}
+@media (max-width:560px){.wrap{padding:0 16px}.brand small,.when{display:none}.big{font-size:80px}.lead{font-size:16px}.kinds li{grid-template-columns:80px minmax(0,1fr) 40px}.sh h2{font-size:24px}}
+.sh h2{font-size:26px;padding-right:32px}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin:26px 0 0;padding:0;list-style:none}.facts li{display:grid}.facts b{font:500 36px/1 var(--serif)}.facts span{font-size:13px;color:var(--muted);margin-top:4px}
+.curve{margin:0}.curve svg{width:100%;height:auto;overflow:visible}.curve .ar{fill:var(--soft)}.curve .ln{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s cubic-bezier(.3,.6,.2,1) .2s}.go .curve .ln{stroke-dashoffset:0}
+.curve circle.p0{fill:var(--faint)}.curve circle.p1{fill:var(--gold)}.curve text{font:500 13px Inter,system-ui,sans-serif;fill:var(--muted)}.curve text.b{fill:var(--ink);font-weight:600}
+.curve figcaption{font-size:12.5px;color:var(--muted);margin-top:6px;text-align:right}
+.sum{padding:8px 0 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;border-top:1px solid var(--line);padding-top:32px}
+.sum h2,.story h2{font:500 30px/1.1 var(--serif);margin:0}
+.story{border-top:1px solid var(--line);padding:32px 0 64px}
+.shd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;margin-bottom:24px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:none;cursor:pointer;border-radius:999px;padding:6px 13px;font-size:13px;color:var(--muted)}.filters button[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:var(--soft)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:'';position:absolute;left:19px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl .day{position:relative;padding:18px 0 10px 56px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tl .ev{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;padding:6px 0}
+.tl .node{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--bg);box-shadow:0 0 0 2px var(--line) inset;color:var(--muted)}
+.tl .node svg{width:18px;height:18px}
+.tl .t-fix .node,.tl .t-unify .node{background:var(--ink);color:var(--bg);box-shadow:none}
+.tl .t-style .node,.tl .t-learn .node{color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.tl .ok .node{color:var(--k-spacing);box-shadow:0 0 0 2px currentColor inset}
+.tl .t-undo .node{color:var(--k-font)}
+.tl .body{background:var(--soft);border-radius:16px;overflow:hidden}
+.tl .major .body{box-shadow:0 0 0 1px var(--line)}
+.tl .hd{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 16px;cursor:pointer}
+.tl .hd[tabindex="-1"]{cursor:default}.tl .hd:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:16px}
+.tl .tt{font-weight:600}.tl .major .tt{font:500 24px/1.15 var(--serif)}.tl .tm{font:12.5px var(--mono);color:var(--faint);align-self:center}.tl .ss{grid-column:1/-1;color:var(--muted);font-size:14px}
+.tl .more{display:none;padding:0 16px 14px}.tl .open .more{display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:0;list-style:none}.chips li{display:inline-flex;align-items:center;gap:6px;font-size:13px;background:var(--bg);border-radius:999px;padding:4px 10px;color:var(--ink)}.chips i{width:8px;height:8px;border-radius:50%;background:currentColor}.chips li{color:inherit}.chips b{font-weight:600}
+.chips .k-font i{background:var(--k-font)}.chips .k-spacing i{background:var(--k-spacing)}.chips .k-radius i{background:var(--k-radius)}.chips .k-color i{background:var(--k-color)}.chips .k-icon i{background:var(--k-icon)}.chips li{color:var(--ink)!important}
+.files{margin:0;font-size:12.5px;color:var(--muted)}.files code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:6px;color:var(--ink)}
+.tl .ev[hidden],.tl .day[hidden]{display:none}
+@media (max-width:860px){.sum{grid-template-columns:1fr;gap:20px}}
+@media (max-width:560px){.facts{gap:18px}.facts b{font-size:28px}.tl::before{left:15px}.tl .ev{grid-template-columns:32px minmax(0,1fr);gap:12px}.tl .node{width:32px;height:32px}.tl .day{padding-left:44px}.tl .major .tt{font-size:21px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const PICKER_TIMELINE = /*PICKER_TIMELINE*/null;
+const STAR = '<svg class="star" viewBox="194.5 252.6 100 100" aria-hidden="true"><path fill="currentColor" d="M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881Z"/></svg>';
+const MARK = "<svg width=\"317\" height=\"375\" viewBox=\"0 0 317 375\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:c2pa=\"http://c2pa.org/manifest\">\n<path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"#D9A637\"/>\n<path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B23A2B\"/>\n<mask id=\"mask0_16_3\" style=\"mask-type:luminance\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"248\" height=\"362\">\n<path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"white\"/>\n</mask>\n<g mask=\"url(#mask0_16_3)\">\n<path d=\"M174.751 233C210.751 229 274.751 231 314.751 231.4C317.151 269 316.351 333 314.751 373C274.751 375.4 210.751 374.6 173.151 373C171.551 333 172.351 269 174.751 233Z\" fill=\"#B6452C\"/>\n</g>\n<path d=\"M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881ZM243.361 274.076L242.591 275.564L232.145 288.996L231.335 289.805L218.011 300.145L216.589 300.893L210.38 302.869L216.225 304.986L217.418 305.631L230.209 315.224L231.021 316.006L241.999 329.544L242.792 330.992L244.714 336.794L246.455 331.783L247.058 330.617L257.504 316.014L258.489 315.007L272.026 304.881L273.356 304.191L278.353 302.564L272.594 300.666L271.176 299.901L257.746 289.241L256.934 288.408L247.447 275.83L246.769 274.553L244.883 269.049L243.361 274.076Z\" fill=\"#F6EFE3\"/>\n<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphOGZlMjE5MS0wMmM3LTRiMGQtYjkxMS1lZTM3Y2E1ODkzN2QAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKzT3fWwLRn/M3ljIaA8CHEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyODMyZmM3ZC02NmI3LTQ2NjktOGNhMC1mNDg0MTRjOTU3YjVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNUg76ix82gGS2Jq/dYWPLgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggr3COAh1i0PQ95aplqVHOCgoLonVkjSjEJ+bRypZWQdekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO+VNrfylbkV2kNKChSxf04AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGdNDzreOFtanjxk0cn/CBshDNZYFCzSRRSkZ+sYwaDJZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQgLZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE4ZmUyMTkxLTAyYzctNGIwZC1iOTExLWVlMzdjYTU4OTM3ZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE0NWYyOWEwLTBkMzktNDkyNy04NDc3LTkwZmQzMzg5MTIyY3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCvcI4CHWLQ9D3lqmWpUc4KCguidWSNKMQn5tHKllZB16JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggfqkagO1BCdzhtyZaRWVuu2j9s8oIV0N6cF8BT7HcKAaiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg6NC2i1Rq3ek/bDrCMW+3iBFWeMn2Wueb1guGqvlcHMN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLSSHDa5JBrYPuG3Mn4gYSmu+cHOYzkVCIsLzdEaj69K6pdoZctNeaUsCnimNSXtGUYWsOT42sxl9HD/Wf4/WTc=</c2pa:manifest></metadata></svg>";
+const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:c2pa=\"http://c2pa.org/manifest\"><defs><clipPath id=\"c\"><path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" transform=\"translate(1.2503 0.0000) scale(0.039292)\"/></clipPath></defs><path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"#D9A637\" transform=\"translate(1.2503 0.0000) scale(0.039292)\"/><path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B23A2B\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/><g clip-path=\"url(#c)\"><path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B6452C\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/></g><path d=\"M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881ZM243.361 274.076L242.591 275.564L232.145 288.996L231.335 289.805L218.011 300.145L216.589 300.893L210.38 302.869L216.225 304.986L217.418 305.631L230.209 315.224L231.021 316.006L241.999 329.544L242.792 330.992L244.714 336.794L246.455 331.783L247.058 330.617L257.504 316.014L258.489 315.007L272.026 304.881L273.356 304.191L278.353 302.564L272.594 300.666L271.176 299.901L257.746 289.241L256.934 288.408L247.447 275.83L246.769 274.553L244.883 269.049L243.361 274.076Z\" fill=\"#F6EFE3\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmNTIwOTFiZi1kZGQzLTQzMDItOGUwZC02ZTI5N2YzMzY0MmMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLD298BnM4Iwn45K3O/OOFkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozZWNkZDNmZC05OGQxLTQzMWEtODliMi1iYTNjZjFmNzBhN2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNolroLukBYAyOSWM469f9WiwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggx6fy2vQp7fEwxO22KgMn3a54ba1O+zmRDySvVGzg4XykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaK5VEK2J/Rg9TaPhftr6RwsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINw3RcACfSTD5EuKgmd4gt3bebdEFT/+cHskplet+AsjZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQkbZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmY1MjA5MWJmLWRkZDMtNDMwMi04ZTBkLTZlMjk3ZjMzNjQyYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjg2NTMzNDYyLTkxOWItNDZlNC1hNjRlLTUzNTE4OGYzZjdhZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDHp/La9Cnt8TDE7bYqAyfdrnhtrU77OZEPJK9UbODhfKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgghx1fOLhxs4zcKCT2FSHPg2Wr9q8XDRqWbODSPdYoBbWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggRx7UGEOWAbTJ4KjopaGjeSUdj85ewjzrOGSKsV/N7qh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBR/HfR21aNTT1jrCNgOUUan/bq0P0ZmDMBYOWk7jbuRSFtTMdnBvaAbVIos3qZWCk+f8jD2Lemijgq49UoZ4Yg=</c2pa:manifest></metadata></svg>";
+(() => {
+  const EV = Array.isArray(PICKER_TIMELINE) ? PICKER_TIMELINE.slice().sort((a, b) => new Date(a.at) - new Date(b.at)) : null;
+  const app = document.getElementById('app');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const bar = (r) => `<header class="bar"><div class="wrap"><div class="brand">${STAR}Picker<small>This project</small></div><span class="sp"></span>${r || ''}</div></header>`;
+  if (!EV || !EV.length) { app.innerHTML = bar() + `<main class="wrap"><div class="empty">${STAR}Nothing here yet. The story starts the first time Picker checks this project.</div></main>`; return; }
+  const KIND = { font: 'Text size', spacing: 'Spacing', radius: 'Corner', color: 'Colour', icon: 'Icon' }, KINDS = ['font', 'spacing', 'radius', 'color', 'icon'];
+  const n = (v) => Number(v || 0).toLocaleString('en');
+  const pl = (v, w) => `${n(v)} ${w}${v === 1 ? '' : 's'}`;
+  const day = (d) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const tm = (d) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  // what each event says, in one line
+  const line = (e) => {
+    const p = e.places || 0;
+    switch (e.type) {
+      case 'style': return [`Picker learned your style`, `${pl(p, 'value')} remembered, from icons to text sizes.`];
+      case 'learn': return [`Your style grew`, `${pl(p, 'value')} added or changed.`];
+      case 'unify': return [e.planned ? `Icons set to unify` : `Unified to your style`, `${pl(p, 'place')}${e.planned ? ' planned' : ' brought into line'}${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
+      case 'fix': return [e.after_check ? `Found and fixed` : `Fixed to your style`, `${pl(p, 'place')} fixed${e.after_check ? ' right after a check caught them' : ''}${e.left != null ? `. ${e.left ? n(e.left) + ' left' : 'Nothing left'}` : ''}.`];
+      case 'check': return e.ok || !p ? [`All in style`, e.auto ? 'Checked automatically when the assistant finished.' : 'Checked, nothing off the style.'] : [`Checked`, `${pl(p, 'place')} off the style${e.kept ? `, ${n(e.kept)} kept on purpose` : ''}.`];
+      case 'undo': return [`Put back`, e.one ? 'One place put back as it was.' : `${pl(p, 'place')} put back as they were.`];
+      default: return [esc(e.type), pl(p, 'place') + '.'];
+    }
+  };
+  const ICON = {
+    style: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+    learn: '<path d="M12 5v14M5 12h14"/>',
+    unify: '<path d="M4 7h10M4 12h16M4 17h7"/><path d="M17 4l3 3-3 3"/>',
+    fix: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    check: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  };
+  const ico = (t) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t] || ICON.check}</svg>`;
+  // totals
+  const first = new Date(EV[0].at), last = new Date(EV[EV.length - 1].at);
+  const days = Math.max(1, Math.round((new Date(last.toDateString()) - new Date(first.toDateString())) / 864e5) + 1);
+  const done = EV.filter((e) => (e.type === 'fix' || (e.type === 'unify' && !e.planned)));
+  const unified = done.reduce((s, e) => s + (e.places || 0), 0) - EV.filter((e) => e.type === 'undo').reduce((s, e) => s + (e.places || 0), 0);
+  const checks = EV.filter((e) => e.type === 'check');
+  const lastCheck = checks[checks.length - 1];
+  const leftNow = lastCheck ? (lastCheck.ok ? 0 : lastCheck.places || 0) : null;
+  const keptNow = lastCheck && lastCheck.kept ? lastCheck.kept : 0;
+  const learned = EV.filter((e) => e.type === 'style' || e.type === 'learn').reduce((s, e) => s + (e.places || 0), 0);
+  const byK = {}; for (const e of done) for (const [k, v] of Object.entries(e.by_kind || {})) byK[k] = (byK[k] || 0) + v;
+  // curve: places off the style over time (checks give the level, fixes step it down)
+  let lvl = null; const pts = [];
+  for (const e of EV) { const t = new Date(e.at).getTime();
+    if (e.type === 'check') lvl = e.ok ? 0 : (e.places || 0);
+    else if (lvl != null && (e.type === 'fix' || (e.type === 'unify' && !e.planned))) lvl = e.left != null ? e.left : Math.max(0, lvl - (e.places || 0));
+    else if (lvl != null && e.type === 'undo') lvl += e.places || 0;
+    if (lvl != null) pts.push([t, lvl]); }
+  const chart = () => { if (pts.length < 2) return ''; const W = 520, H = 150, t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1, mx = Math.max(1, ...pts.map((p) => p[1]));
+    const X = (t) => 8 + (t - t0) / Math.max(1, t1 - t0) * (W - 16), Y = (v) => 14 + (1 - v / mx) * (H - 34);
+    let d = `M${X(pts[0][0])},${Y(pts[0][1])}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i][0])} V${Y(pts[i][1])}`;
+    const area = d + ` V${H - 20} H${X(pts[0][0])} Z`;
+    return `<figure class="curve"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Places off the style went from ${n(pts[0][1])} to ${n(pts[pts.length - 1][1])}"><path class="ar" d="${area}"/><path class="ln" d="${d}" pathLength="1"/><circle cx="${X(pts[0][0])}" cy="${Y(pts[0][1])}" r="4" class="p0"/><circle cx="${X(pts[pts.length - 1][0])}" cy="${Y(pts[pts.length - 1][1])}" r="5" class="p1"/><text x="${X(pts[0][0])}" y="${Y(pts[0][1]) - 10}">${n(pts[0][1])}</text><text x="${X(pts[pts.length - 1][0]) - 10}" y="${Y(pts[pts.length - 1][1]) - 10}" text-anchor="end" class="b">${n(pts[pts.length - 1][1])}</text></svg><figcaption>Places off the style, over time</figcaption></figure>`; };
+  const hero = `<section class="hero tlh"><div><p class="eb">This project, in style</p>
+    <h1 class="big">${n(unified)}${STAR}</h1>
+    <p class="lead"><b>${pl(unified, 'place')} brought into your style</b> over ${pl(days, 'day')}.${leftNow != null ? (leftNow ? ` ${n(leftNow)} left${keptNow >= leftNow ? ', all kept on purpose' : ''}.` : ' Nothing left off the style.') : ''}</p>
+    <ul class="facts"><li><b>${n(days)}</b><span>${days === 1 ? 'day' : 'days'}</span></li><li><b>${n(EV.length)}</b><span>steps</span></li><li><b>${n(checks.length)}</b><span>checks</span></li><li><b>${n(learned)}</b><span>style values</span></li></ul></div>${chart()}</section>`;
+  const kinds = Object.keys(byK).length ? `<ul class="kinds tlk">${KINDS.filter((k) => byK[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${byK[k] / Math.max(...Object.values(byK)) * 100}"></b></span><span class="n">${n(byK[k])}</span></li>`).join('')}</ul>` : '';
+  // filters
+  const F = [['', 'Everything'], ['fix', 'Fixes'], ['check', 'Checks'], ['style', 'Style'], ['undo', 'Undo']];
+  const has = (t) => EV.some((e) => t === 'fix' ? (e.type === 'fix' || e.type === 'unify') : t === 'style' ? (e.type === 'style' || e.type === 'learn') : e.type === t);
+  const filt = `<div class="filters" role="group" aria-label="Show">${F.filter(([t]) => !t || has(t)).map(([t, l], i) => `<button type="button" aria-pressed="${i === 0}" data-f="${t}">${l}</button>`).join('')}</div>`;
+  // events, grouped by day, runs of clean automatic checks folded into one line
+  const rows = []; for (const e of EV) { const prev = rows[rows.length - 1];
+    if (e.type === 'check' && (e.ok || !e.places) && e.auto && prev && prev.fold) { prev.n++; prev.e = e; continue; }
+    rows.push(e.type === 'check' && (e.ok || !e.places) && e.auto ? { fold: true, n: 1, e } : { e }); }
+  let lastDay = ''; const list = rows.slice().reverse().map((r, i) => { const e = r.e, d = new Date(e.at), dk = d.toDateString();
+    const head = dk !== lastDay ? `<li class="day"><span>${day(d)}</span></li>` : ''; lastDay = dk;
+    const [t, s] = r.fold && r.n > 1 ? ['All in style', `${n(r.n)} automatic checks, all clean.`] : line(e);
+    const kk = Object.entries(e.by_kind || {}).filter(([, v]) => v);
+    const grp = e.type === 'unify' ? 'fix' : e.type === 'learn' ? 'style' : e.type;
+    const major = (e.type === 'fix' || e.type === 'unify') && e.places >= 10;
+    const det = kk.length || (e.files && e.files.length);
+    return head + `<li class="ev t-${e.type}${e.ok || (e.type === 'check' && !e.places) ? ' ok' : ''}${major ? ' major' : ''}" data-g="${grp}"><span class="node">${ico(e.type)}</span>
+      <div class="body"><button type="button" class="hd" ${det ? 'aria-expanded="false"' : 'tabindex="-1"'}><span class="tt">${t}</span><span class="tm">${tm(d)}</span><span class="ss">${s}</span></button>
+      ${det ? `<div class="more">${kk.length ? `<ul class="chips">${kk.map(([k, v]) => `<li class="k-${k}"><i></i>${KIND[k] || esc(k)} <b>${n(v)}</b></li>`).join('')}</ul>` : ''}${e.files && e.files.length ? `<p class="files">${e.files.slice(0, 8).map((f) => `<code>${esc(f)}</code>`).join(' ')}${e.files.length > 8 ? ` and ${e.files.length - 8} more` : ''}</p>` : ''}</div>` : ''}</div></li>`; }).join('');
+  const share = unified >= 5 ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share</span></button>` : '';
+  app.innerHTML = bar(`<span class="when">${first.toDateString() === last.toDateString() ? day(first) : day(first) + ' – ' + day(last)}</span>${share}`) + `<main class="wrap">${hero}${kinds ? `<section class="sum"><h2>What Picker fixed</h2>${kinds}</section>` : ''}
+    <section class="story"><div class="shd"><h2>Every step</h2>${filt}</div><ol class="tl">${list}</ol>
+    <div class="foot"><span>Kept in <code>.picker/timeline.jsonl</code> in this project · every change can be undone from <code>.picker/CHANGES.md</code></span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}Kept in style by Picker</a></div></section></main>`;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  requestAnimationFrame(() => setTimeout(() => { $$('.kinds .t b').forEach((b) => b.style.width = b.dataset.w + '%'); document.body.classList.add('go'); }, 120));
+  $('.tl').addEventListener('click', (e) => { const b = e.target.closest('.hd[aria-expanded]'); if (b) { const o = b.closest('.ev').classList.toggle('open'); b.setAttribute('aria-expanded', o); } });
+  $$('.filters button').forEach((b) => b.addEventListener('click', () => { const f = b.dataset.f; $$('.filters button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $$('.tl .ev').forEach((li) => li.hidden = !!f && li.dataset.g !== f); $$('.tl .day').forEach((h) => { let x = h.nextElementSibling, any = false; while (x && !x.classList.contains('day')) { if (!x.hidden) any = true; x = x.nextElementSibling; } h.hidden = !any; }); }));
+  // share card from the timeline (numbers only, drawn here, never uploaded)
+  const sb = $('#share'); if (sb) {
+    const dlg = document.createElement('dialog'); dlg.className = 'sh';
+    dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="in"><div class="pv"><canvas id="card"></canvas></div><div class="side"><h2>Share this project</h2><div><p class="lbl">Size</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="xhs">RedNote · 3:4</button></div></div><p class="fine">Numbers only: no file names, values or code. Made on this computer, never uploaded.</p><div class="acts"><button type="button" class="p" id="save">Save image</button><button type="button" class="g" id="copy">Copy image</button></div></div></div>`;
+    document.body.appendChild(dlg); const cv = $('#card', dlg), c = cv.getContext('2d'); let size = 'x';
+    const SERIF = '"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', SANS = 'Inter,-apple-system,"Segoe UI",system-ui,sans-serif';
+    const mk = new Image(); mk.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARK); const st = new Image(); st.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(STAR.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('currentColor', '#D9A637'));
+    const T = (t, x, y, f, col, al = 'left') => { c.font = f; c.fillStyle = col; c.textAlign = al; c.fillText(t, x, y); return c.measureText(t).width; };
+    const curve = (x, y, w, h) => { if (pts.length < 2) return; const t0 = pts[0][0], t1 = pts[pts.length - 1][0], mx = Math.max(1, ...pts.map((p) => p[1])); const X = (t) => x + (t - t0) / Math.max(1, t1 - t0) * w, Y = (v) => y + (1 - v / mx) * h;
+      c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) { c.lineTo(X(pts[i][0]), Y(pts[i - 1][1])); c.lineTo(X(pts[i][0]), Y(pts[i][1])); } c.lineTo(X(pts[pts.length - 1][0]), y + h); c.lineTo(X(pts[0][0]), y + h); c.closePath(); c.fillStyle = '#F6F3EE'; c.fill();
+      c.beginPath(); c.moveTo(X(pts[0][0]), Y(pts[0][1])); for (let i = 1; i < pts.length; i++) { c.lineTo(X(pts[i][0]), Y(pts[i - 1][1])); c.lineTo(X(pts[i][0]), Y(pts[i][1])); } c.strokeStyle = '#2A1F18'; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(); };
+    const draw = () => { const X = size === 'x', W = X ? 1600 : 1080, H = X ? 900 : 1440, P = X ? 88 : 80; cv.width = W; cv.height = H; c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
+      T('MY PROJECT, IN STYLE', P, P + 22, `600 22px ${SANS}`, '#B23A2B');
+      const px = X ? 200 : 220; const w = T(n(unified), P, P + 40 + px * .82, `500 ${px}px ${SERIF}`, '#2A1F18'); if (st.complete) c.drawImage(st, P + w + 12, P + 40 + px * .82 - px * .76, px * .28, px * .28);
+      T(`places brought into style over ${pl(days, 'day')}`, P, P + 40 + px * .82 + 56, `400 30px ${SANS}`, '#6B5E52');
+      const facts = [[n(days), days === 1 ? 'day' : 'days'], [n(checks.length), 'checks'], [n(learned), 'style values'], [leftNow != null ? n(leftNow) : '–', 'left, kept on purpose']];
+      const fy = X ? P + 470 : P + 500; facts.forEach(([v, l], i) => { const fx = P + (X ? i * 260 : (i % 2) * 460), yy = X ? fy : fy + Math.floor(i / 2) * 150; T(v, fx, yy + 60, `500 64px ${SERIF}`, '#2A1F18'); T(l, fx, yy + 100, `500 24px ${SANS}`, '#6B5E52'); });
+      if (X) curve(1120, P + 60, W - 1120 - P, 300); else curve(P, P + 830, W - P * 2, 300);
+      c.fillStyle = '#ECE6DC'; c.fillRect(P, H - P - 32, W - P * 2, 2); const mh = 56, mw = mh * 317 / 375; if (mk.complete) c.drawImage(mk, P, H - P - 6 - mh + 34, mw, mh);
+      T('Kept in style by Picker', P + mw + 16, H - P + 24, `600 26px ${SANS}`, '#2A1F18'); T('lineandstoneco.com/picker', W - P, H - P + 24, `400 24px ${SANS}`, '#6B5E52', 'right'); };
+    [mk, st].forEach((im) => im.onload = draw);
+    $$('#sz button', dlg).forEach((b) => b.addEventListener('click', () => { size = b.dataset.s; $$('#sz button', dlg).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
+    const blob = () => new Promise((res, rej) => cv.toBlob((b) => b ? res(b) : rej(), 'image/png'));
+    $('#save', dlg).onclick = async () => { const b = await blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'picker-project.png'; a.click(); };
+    $('#copy', dlg).onclick = async (ev) => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await blob() })]); ev.target.textContent = 'Copied'; } catch { ev.target.textContent = 'Right-click the image to copy it'; } setTimeout(() => ev.target.textContent = 'Copy image', 2400); };
+    $('.x', dlg).onclick = () => dlg.close(); dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    sb.onclick = () => { draw(); dlg.showModal(); };
+  }
+})();
+
+</script>
+</body>
+</html>
