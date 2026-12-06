@@ -58,7 +58,15 @@ export async function setup(arg) {
     execFileSync('claude', ['--version'], sh);
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
     execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
-    console.log('✓ Claude Code'); done.push('Claude Code');
+    // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
+    const hook = { type: 'command', command: `npx -y ${PKG} check`, timeout: 30 };
+    const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => {
+      const stop = ((d.hooks ||= {}).Stop ||= []);
+      for (const g of stop) g.hooks = (g.hooks || []).filter((h) => !String(h.command || '').includes(`${PKG} check`));
+      d.hooks.Stop = stop.filter((g) => g.hooks.length).concat([{ hooks: [hook] }]);
+    });
+    console.log(r === 'added' ? '✓ Claude Code (Picker checks each finished task by itself; quiet when all is fine)' : `✓ Claude Code · automatic check not added: ${r}`);
+    done.push('Claude Code');
   } catch {}
 
   console.log('');

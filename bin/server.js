@@ -10,8 +10,9 @@ import { audit, unify } from '../lib/unify.js';
 import { engine, OFFLINE } from '../lib/engine.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
-import { config, licence, setLicence } from '../lib/config.js';
+import { config, save, licence, setLicence } from '../lib/config.js';
 import { post } from '../lib/api.js';
+import { checkUi, asText } from '../lib/checkui.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -31,23 +32,19 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'unify_icons', description: 'Make every icon in the project come from one library. Use when the user says "unify the icons", "make the icons consistent" or "switch the icons to X". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true and edit the files as described. Only icon names are sent to the Picker server, never code.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'], description: 'Only if the user named a library. Otherwise leave empty and Picker chooses (remembered per project).' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
-  { name: 'check_icons', description: 'Check that the icons follow this project\'s style (one library, one size, one stroke width). Call it after you add or edit UI code that uses icons, passing the files you changed. Free and local: code never leaves the computer. Returns one summary line; if nothing is wrong, say nothing to the user.',
-    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you just created or edited (relative to the project). Omit to check the whole project.' }, path: { type: 'string', description: 'Project folder. Default: the current working directory.' } } } },
+  { name: 'check_ui', description: 'Check icons, colours, spacing, corners and font sizes against this project\'s style, on this computer (no code leaves it). Call it ONCE when you finish a task that changed UI code, not after each edit. With no files it checks what changed since the last commit. "OK" means say nothing.',
+    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Only if there is no Git: the files you changed' }, all: { type: 'boolean', description: 'true only when the user asks to check the whole project' }, refresh: { type: 'boolean', description: 'true after the user said a new colour is intended' }, path: { type: 'string' } } } },
   { name: 'set_style', description: 'Remember this project\'s icon style when the user states it (e.g. "use Lucide at 20px, stroke 1.5"). Pro / Team keep it in their account (shared by a team); Free keeps it on this computer.',
     inputSchema: { type: 'object', properties: { library: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'] }, size: { type: 'number', description: 'Icon size in px' }, strokeWidth: { type: 'number' }, path: { type: 'string' } } } },
   { name: 'audit_tokens', description: 'Scan the project on this computer for colours, corner radii and spacing that are almost the same but not quite, or off the spacing grid. Free and local: code and colour values never leave the computer. Returns one summary line.',
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'unify_tokens', description: 'Tidy colours, corner radii and spacing to one token set. Use when the user says "unify the colours", "tidy the spacing" or "use the LINE & STONE tokens". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true; Picker edits the files itself. Then show the same screen before and after. Runs locally.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lineandstone', 'project'], description: '"project" (default) keeps this project\'s own colours and only merges the near-duplicates into them; "lineandstone" only when the user asks for the LINE & STONE tokens.' }, primary: { type: 'boolean', description: 'true when the user wants the project\'s own brand colour family moved to the token set\'s accent too' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
-  { name: 'check_tokens', description: 'Check that the colours you just wrote match this project\'s palette, by purpose (brand, second brand colour, error, warning, success, info). Call it after you add or edit UI code with colours, passing the files you changed. Intended colours are left alone; it reports near-copies, status colours that are not the project\'s, and new colours. Local: code never leaves the computer. If nothing is wrong, say nothing to the user.',
-    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Files you changed (relative to the project). Default: the whole project' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, refresh: { type: 'boolean', description: 'true after the user confirms a new colour is intended, so Picker re-reads and remembers the palette' } } } },
-  { name: 'propose_style', description: 'Read this project\'s design style from its own code (icon library, colours and what each is for, spacing, corner radius per kind of element, font sizes) and draw a sample screen in that style. Picker asks for this itself: call it when the user agreed to the question check_style returned, or when the user asks for it. Show the one-line summary and the preview, ask once whether to keep it. Pass changes to adjust one thing. Local: colour values never leave the computer.',
+  { name: 'propose_style', description: 'Read this project\'s design style from its own code (icon library, colours and what each is for, spacing, corner radius per kind of element, font sizes) and draw a sample screen in that style. Picker asks for this itself: call it when the user agreed to the question check_ui returned, or when the user asks for it. Show the one-line summary and the preview, ask once whether to keep it. Pass changes to adjust one thing. Local: colour values never leave the computer.',
     inputSchema: { type: 'object', properties: { decline: { type: 'boolean', description: 'true when the user said no to remembering the style; Picker will not ask again in this project' }, changes: { type: 'object', description: 'Only what the user wants different, e.g. {"brand":"#0f766e"}, {"radius.button":10}, {"spacing.grid":8}, {"icon.library":"lucide"}' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'confirm_style', description: 'Save the proposed style as the project style after the user agreed. Writes .picker/style.json, a readable .picker/STYLE.md and a short rule in CLAUDE.md so every AI change follows it.',
     inputSchema: { type: 'object', properties: { rule: { type: 'boolean', description: 'false if the user does not want CLAUDE.md touched' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
-  { name: 'check_style', description: 'Check the project (or the files you just changed) against the confirmed project style: colours by purpose, spacing grid, corner radius per element, font sizes. Call it after every UI change. If nothing is wrong, say nothing.',
-    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
-  { name: 'fix_style', description: 'Fix every place that check_style can fix (only after the user agreed). Places that need a decision are left alone.',
+  { name: 'fix_style', description: 'Fix every place that check_ui found and can fix (only after the user agreed). Places that need a decision are left alone.',
     inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
     inputSchema: { type: 'object', properties: { kit: { type: 'string', description: 'Kit id from propose_style\'s recommended list' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } }, required: ['kit'] } },
@@ -56,12 +53,13 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
 ];
 
-const INSTRUCTIONS = [
+const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a Claude Code hook), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+const instructions = (client) => [
   'Picker by LINE & STONE keeps the icons in this UI in one style. Keep every reply to the user short: one line, one question at most.',
   'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, use git (or the backup you made).',
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
-  'After you add or edit UI code that uses icons, call check_icons with the files you changed. If it reports problems, tell the user its summary in one line and offer to fix; if everything matches, say nothing about it. When the user states an icon style for the project, call set_style.',
-  'Project style: after your first UI change in a project, call check_style. If it says the project has no style yet and returns an ask, ask the user that one question (do not wait for them to bring it up). On yes call propose_style, show its summary and preview, then confirm_style when they agree; on no call propose_style with decline: true so Picker does not ask again. Once a style exists, call check_style after every UI change and stay silent when nothing is wrong.',
+  config().hook === 'claude-code' && /claude-code/i.test(client || '') ? CHECK_HOOK : CHECK_TOOL,
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
 ].join(' ');
 
@@ -82,6 +80,7 @@ async function call(name, a = {}) {
     case 'fix_style': try { return (await engine(V)).fixStyle(a); } catch { return OFFLINE; }
     case 'unify_icons': return unify(a, V);
     case 'check_icons': return check(a, V);
+    case 'check_ui': return checkUi(a, V);
     case 'set_style': {
       const r = await setStyle(resolve(a.path || process.cwd()), a, V);
       return r.error ? r : { summary: `Project style saved${r.where === 'account' ? ' to your Picker account' : ' on this computer'}: ${describe(r.spec)}.` };
@@ -112,13 +111,13 @@ async function handle(msg) {
   try {
     if (method === 'initialize') {
       const v = SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : SUPPORTED[0];
-      return { jsonrpc: '2.0', id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'lineandstone-icons', title: 'Picker by LINE & STONE', version: V }, instructions: INSTRUCTIONS } };
+      return { jsonrpc: '2.0', id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'lineandstone-icons', title: 'Picker by LINE & STONE', version: V }, instructions: instructions(params.clientInfo && params.clientInfo.name) } };
     }
     if (method === 'ping') return { jsonrpc: '2.0', id, result: {} };
     if (method === 'tools/list') return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
     if (method === 'tools/call') {
       const r = await call(params.name, params.arguments || {});
-      return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: JSON.stringify(r, null, 2) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
+      return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: params.name === 'check_ui' ? asText(r) : JSON.stringify(r) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
     }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + method } };
   } catch (e) { return { jsonrpc: '2.0', id, error: { code: e.code || -32603, message: e.message } }; }
@@ -126,6 +125,20 @@ async function handle(msg) {
 
 if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
+// `npx -y @lineandstone/icons-mcp check`: the Claude Code hook. Runs when the AI finishes a task; silent (exit 0)
+// unless there is something new to say, so a clean change costs the user no AI tokens at all.
+if (process.argv[2] === 'check') {
+  let input = {}; try { if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
+  if (input.stop_hook_active) process.exit(0); // never loop: Picker speaks once per finished task
+  const root = resolve(input.cwd || process.cwd());
+  if (input.hook_event_name && config().hook !== 'claude-code') { config().hook = 'claude-code'; save(); }
+  const { changedFiles } = await import('../lib/checkui.js');
+  const files = changedFiles(root);
+  if (!files || !files.length) process.exit(0); // no Git or no UI change: nothing to do
+  const r = await checkUi({ path: root, files }, V).catch(() => null);
+  if (!r || r.repeat || (r.ok && !r.ask && !r.team)) process.exit(0);
+  process.stderr.write('Picker: ' + asText(r) + '\n'); process.exit(2);
+}
 if (process.argv.includes('--check')) {
   const u = unlockInfo();
   console.log(`Picker by LINE & STONE ${V} · data ${INDEX.version} · ${INDEX.icons.length} icons · free ${freeCount}`);

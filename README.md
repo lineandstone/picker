@@ -33,7 +33,9 @@ Licence code: tell your assistant once ("activate Picker, my licence code is …
 
 ## Tools
 
-`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `check_icons` (after the assistant writes UI, checks the icons follow the project style: one library, one size, one stroke width), `set_style`, `picker_status`, `picker_activate`.
+`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `check_ui` (once per finished task, checks what changed since the last commit against the project style: icons, colours, spacing, corners, font sizes; answers "OK" when all is fine and never repeats itself), `set_style`, `picker_status`, `picker_activate`.
+
+In Claude Code, `setup` also adds a Stop hook (`npx -y @lineandstone/icons-mcp check`), so the check runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Remove it from `~/.claude/settings.json` to turn it off.
 
 ## Licences
 
