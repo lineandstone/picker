@@ -34,7 +34,7 @@ assert.equal((await (await fetch(`${live.url}/../../etc/passwd`)).status), 404);
 // 3. keep: written to the project style, not reported again, and can be undone
 const k = await post('decide', { file: 'new.css', line: 2, kind: 'color', value: '#0055ff', choice: 'keep' });
 assert.ok(k.ok && k.state === 'kept' && k.undo_id, JSON.stringify(k));
-assert.match(readFileSync(join(D, '.picker/STYLE.md'), 'utf8'), /Allowed exceptions[\s\S]*new\.css: #0055ff/i);
+assert.match(readFileSync(join(D, '.picker/STYLE.md'), 'utf8'), /Allowed exceptions[\s\S]*new\.css \(\.m\): #0055ff/i);
 const after = await tool('check_style', {});
 assert.ok(!(after.issues || []).some((i) => /0055ff/i.test(i.found)), 'kept place not reported');
 assert.ok(after.fromPage && /kept the colour #0055ff/.test(after.fromPage[0]), 'the assistant hears about the click');
@@ -75,7 +75,7 @@ const gk = await post('decide', { choice: 'keep', items: [{ file: 'more.css', li
 assert.ok(gk.ok && gk.done.length === 2 && gk.undo_id);
 // 8. undo one click while later clicks in the same file stay (page clicks go back place by place)
 const half = await post('undo', { undo_id: gk.undo_id, key: gk.done[0].key });
-assert.ok(half.ok && /more\.css: #2b1f18/i.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')), 'still kept by the other click');
+assert.ok(half.ok && /more\.css \(\.y\): #2b1f18/i.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')) && !/more\.css \(\.x\)/.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')), 'only that place is taken back');
 assert.ok((await post('undo', { undo_id: gk.undo_id })).ok && !/more\.css/.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')), 'the rest of the group goes back');
 writeFileSync(join(D, 'more.css'), '.x{color:#2b1f18}\n.y{color:#2b1f18}\n'); await tool('check_ui', { all: true });
 const c1 = await post('decide', { file: 'more.css', line: 1, kind: 'color', value: '#2b1f18', choice: 'change' });
@@ -84,4 +84,9 @@ assert.ok(c1.ok && c2.ok, JSON.stringify([c1, c2]));
 const u1 = await post('undo', { undo_id: c1.undo_id, key: 'more.css:1:#2b1f18' });
 assert.ok(u1.ok, JSON.stringify(u1));
 assert.equal(readFileSync(join(D, 'more.css'), 'utf8'), '.x{color:#2b1f18}\n.y{color:#2a1f18}\n', 'only the first click goes back');
+// 9. keeping one place does not keep the same value elsewhere, and Fix all leaves the kept one alone
+writeFileSync(join(D, 'three.css'), '.r{color:#2b1f18}\n.s{color:#2b1f18}\n'); await tool('check_ui', { all: true });
+assert.ok((await post('decide', { file: 'three.css', line: 1, kind: 'color', value: '#2b1f18', choice: 'keep' })).ok);
+assert.ok((await post('fix', {})).ok);
+assert.equal(readFileSync(join(D, 'three.css'), 'utf8'), '.r{color:#2b1f18}\n.s{color:#2a1f18}\n', 'Fix all keeps the Keep and fixes the rest');
 p.kill(); console.log('live OK');
