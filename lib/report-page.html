@@ -193,6 +193,17 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .offl{position:sticky;top:61px;z-index:9;background:var(--soft);border-bottom:1px solid var(--line)}.offl .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;font-size:13px;color:var(--muted)}.offl p{margin:0;flex:1}.offl code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:6px;color:var(--ink)}
 .offl button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;height:30px;padding:0 12px;cursor:pointer;font-size:12.5px;font-weight:600}
 .offl.flash{animation:fl 1.2s ease}@keyframes fl{20%{background:color-mix(in srgb,var(--gold) 22%,var(--soft))}}
+
+/* quiet row actions: one solid button per page (Fix), the rest are text until the row is pointed at */
+.ra button,.ra button.pri{border:0;background:none;color:var(--faint);height:28px;padding:0 8px;border-radius:7px;font-weight:600;font-size:13px}
+.row:hover .ra button,.row:focus-within .ra button,.pat > summary:hover .ra button,.pat > summary:focus-within .ra button{color:var(--ink)}
+.ra button:hover,.ra button.pri:hover{background:var(--soft2);color:var(--ink)}.ra button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+@media (hover:none){.ra button,.ra button.pri{color:var(--muted)}}
+.row.wf .ln{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row.wf .ln b{font-weight:500;color:var(--ink)}.row.wf > button{grid-template-columns:10px minmax(0,150px) minmax(0,1fr) auto}
+.pat{border-top:1px solid var(--line)}.pat > summary{font:500 14px Inter,system-ui,sans-serif;padding:12px 0;gap:12px}.pat > summary .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0}.pat > summary .k{color:var(--muted);font-size:13px}
+.pat > summary .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}.pat > summary .cnt{font-size:13px;color:var(--muted);white-space:nowrap}
+.pat > summary .ra{padding:0}.pat .rows{margin-left:22px}.pat.done > summary .ch{opacity:.62}
+@media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
 </style>
 </head>
 <body>
@@ -256,14 +267,19 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const fixRow = (c) => `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? 'line ' + c.line : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? 'Details' : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">Undo this change</button><span>Takes effect right away.</span></p>` : ''}</div>` : ''}</li>`;
   const PRO = d.plan === 'pro' || d.plan === 'team';
   const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}"><button type="button" data-a="keep">Keep</button>${c.suggest ? `<button type="button" class="pri" data-a="change">Change</button>` : ''}</div>`;
-  const revRow = (c) => `<li class="row has-ra k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? 'line ' + c.line : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : '<span class="k">not in your style</span>'}</span><span class="more">${c.code ? 'Code' : ''}</span></button>${raHtml(c)}${c.code ? `<div class="code"><pre class="c">${mk(c.code, c.value)}</pre></div>` : ''}</li>`;
+  const revRow = (c, wf) => `<li class="row has-ra k-${esc(c.kind)}${wf ? ' wf' : ''}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${wf ? `<b>${esc(c.file.split('/').pop())}</b> ` : ''}${c.line ? (wf ? '' : 'line ') + c.line : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : '<span class="k">not in your style</span>'}</span><span class="more">${c.code ? 'Code' : ''}</span></button>${raHtml(c)}${c.code ? `<div class="code"><pre class="c">${mk(c.code, c.value)}</pre></div>` : ''}</li>`;
   const LIMIT = 400;
+  const byPattern = (list) => { const m = new Map(); for (const c of list) { const k = `${c.kind}|${String(c.value).toLowerCase()}|${c.suggest || ''}`; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+    const groups = [...m.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length), rest = [...m.values()].filter((g) => g.length === 1).map((g) => g[0]);
+    const gh = groups.map((g) => { const c = g[0], files = new Set(g.map((x) => x.file)).size;
+      return `<details class="file pat"><summary><i class="dot k-${esc(c.kind)}"></i><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : ''}</span><span class="cnt">${plural(g.length, 'place')}${files > 1 ? ' · ' + plural(files, 'file') : ''}</span><span class="ra all"><button type="button" data-a="keep">Keep all</button>${c.suggest ? `<button type="button" data-a="change">Change all</button>` : ''}</span></summary><ul class="rows">${g.slice(0, LIMIT).map((x) => revRow(x, true)).join('')}</ul></details>`; }).join('');
+    return gh + (rest.length ? byFile(rest, revRow) : ''); };
   const byFile = (list, row) => { const g = fileGroups(list.slice(0, LIMIT)); return g.map(([f, xs], i) => `<details class="file"${i < 6 ? ' open' : ''}><summary>${esc(f)} <small>${xs.length}</small></summary><ul class="rows">${xs.map(row).join('')}</ul></details>`).join('') + (list.length > LIMIT ? `<p class="cap">Showing the first ${LIMIT}. Every change is in <code>.picker/CHANGES.md</code>.</p>` : ''); };
   const keptHtml = () => { const g = {}; for (const k of kept) (g[k.group] = g[k.group] || []).push(k); return Object.keys(g).map((gr) => `<div class="grp"><h3>${esc((GROUP[gr] || [gr])[0])}</h3>${GROUP[gr] ? `<p>${GROUP[gr][1]}</p>` : ''}<ul class="rows">${g[gr].map((k) => `<li class="row${k.kind ? ' k-' + esc(k.kind) : ''}"><button type="button" tabindex="-1" style="cursor:default"><i class="dot" style="${k.kind ? '' : 'background:var(--faint)'}"></i><span class="ln">${k.line ? 'line ' + k.line : ''}</span><span class="ch"><span class="mono" style="font-size:13px">${esc(k.file)}</span>${k.value ? val(k.value, 'new') : ''}${k.places ? `<span class="k">${plural(k.places, 'place')}</span>` : ''}</span><span class="more"></span></button></li>`).join('')}</ul></div>`).join('') || `<div class="empty">Nothing kept back.</div>`; };
   const filters = (list) => { const n = {}; for (const x of list) n[x.kind] = (n[x.kind] || 0) + 1; const ks = KINDS.filter((k) => n[k]); return ks.length > 1 ? `<div class="filters" role="group" aria-label="Show">${`<button type="button" aria-pressed="true" data-f="">All <small>${list.length}</small></button>`}${ks.map((k) => `<button type="button" class="k-${k}" aria-pressed="false" data-f="${k}"><i></i>${KIND[k]} <small>${n[k]}</small></button>`).join('')}</div>` : ''; };
   const panel = (id) => id === 'fixed' ? (fixed.length ? filters(fixed) + byFile(fixed, fixRow) : `<div class="empty">${STAR}Nothing needed changing.</div>`)
     : id === 'kept' ? `<p class="lede">Left as they are, on purpose.</p>` + keptHtml()
-    : (review.length ? `<p class="lede">${d.plan === 'free' ? 'Places that don’t follow your style yet.' : 'Picker wasn’t sure about these. Have a look before anything changes.'}</p>` + filters(review) + byFile(review, revRow) : `<div class="empty">${STAR}Nothing to look at.</div>`);
+    : (review.length ? `<p class="lede">${d.plan === 'free' ? 'Places that don’t follow your style yet.' : 'Picker wasn’t sure about these. Have a look before anything changes.'}</p>` + filters(review) + byPattern(review) : `<div class="empty">${STAR}Nothing to look at.</div>`);
   const lists = `<section class="lists"><div class="tabs" role="tablist">${tabs.map(([id, name, n]) => `<button type="button" role="tab" aria-selected="${id === first}" data-t="${id}"><b>${n ? Number(n).toLocaleString('en') : STAR}</b><span>${n ? name : name + ' · none'}</span></button>`).join('')}</div><div id="panel"></div>
     <div class="foot"><span>${d.applied && C.fixed ? 'Every change is recorded in <code>.picker/CHANGES.md</code> and can be undone at any time · ' : ''}Your style is in <code>.picker/STYLE.md</code></span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}Kept in style by Picker</a></div></section>`;
 
@@ -287,7 +303,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   $('#panel').addEventListener('click', (e) => {
     const fb = e.target.closest('.filters button');
     if (fb) { const k = fb.dataset.f; $$('.filters button').forEach((x) => x.setAttribute('aria-pressed', x === fb)); $$('#panel .row').forEach((r) => r.hidden = !!k && r.dataset.k !== k); $$('#panel .file').forEach((fl) => { fl.hidden = !$$('.row', fl).some((r) => !r.hidden); if (k) fl.open = true; }); return; }
-    const ab = e.target.closest('.ra button, .undo button'); if (ab) { act(ab); return; }
+    const ab = e.target.closest('.ra button, .undo button'); if (ab) { e.preventDefault(); if (ab.closest('.ra.all')) actAll(ab); else act(ab); return; }
     const rb = e.target.closest('.row > button'); if (rb && $('.code', rb.parentElement)) { const o = rb.parentElement.classList.toggle('open'); rb.setAttribute('aria-expanded', o); }
   });
   // every click takes effect at once through the Picker serving this page; only fixing every place asks first
@@ -324,6 +340,19 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     else if (j.error === 'ask-assistant' && j.say) { try { await navigator.clipboard.writeText(j.say); rowNote(box, 'Copied. Paste it to your assistant.'); } catch { rowNote(box, 'Say: ' + esc(j.say)); } }
     else if (j.error === 'no-suggestion') { const c = box.querySelector('[data-a=change]'); if (c) c.hidden = true; rowNote(box, esc(j.summary || 'No value in your style for this. Keep it, or change it yourself.')); }
     else if (j.summary) rowNote(box, esc(j.summary)); }
+  // a group: one click for every open place in it
+  async function actAll(b) { const box = b.closest('.ra.all'), grp = b.closest('.pat'), a = b.dataset.a;
+    if (!LIVE) { offl(); return; }
+    const kids = $$('.rows .ra', grp);
+    if (a === 'revert') { b.disabled = true; for (const k of kids.filter((k) => k.dataset.undo && k.dataset.by === 'all')) { const j = await call('/undo', { undo_id: k.dataset.undo, key: key(k) }); if (j.ok) unmark(k); }
+      box.innerHTML = box._was; box._was = null; grp.classList.remove('done'); return; }
+    $$('button', box).forEach((x) => x.disabled = true); let n = 0;
+    for (const k of kids.filter((k) => !k.dataset.state)) { const j = await call('/decide', { file: k.dataset.file, line: Number(k.dataset.line) || null, kind: k.dataset.kind, value: k.dataset.value, choice: a });
+      if (j.ok) { mark(k, j); k.dataset.by = 'all'; n++; continue; }
+      if (j.error === 'pro') { rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">Change needs Pro →</a>`); break; }
+      if (j.summary) rowNote(k, esc(j.summary)); }
+    $$('button', box).forEach((x) => x.disabled = false);
+    if (n) { box._was = box.innerHTML; grp.classList.add('done'); box.innerHTML = `<span class="ok">✓ ${a === 'keep' ? 'Kept' : 'Changed'} ${n}</span><button type="button" data-a="revert">Undo</button>`; } }
   // a reload shows what was already clicked
   if (LIVE && LV.decided) { const paint = () => $$('#panel .ra, #panel .undo').forEach((box) => { const v = LV.decided[key(box)]; if (v && !box.dataset.state) mark(box, v); });
     new MutationObserver(paint).observe($('#panel'), { childList: true }); paint(); }

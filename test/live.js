@@ -63,4 +63,25 @@ assert.equal(readFileSync(join(D, 'new.css'), 'utf8'), '.n{color:#2a1f18}\n.m{co
 const tl = readFileSync(join(D, '.picker/timeline.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 assert.ok(tl.some((e) => e.tool === 'page' && e.type === 'learn') && tl.some((e) => e.tool === 'page' && e.type === 'fix') && tl.filter((e) => e.tool === 'page' && e.type === 'undo').length === 2);
 assert.match(readFileSync(join(D, '.picker/.gitignore'), 'utf8'), /decisions\.json/);
+// 7. several places at once (a group on the page): one request, one undo step
+writeFileSync(join(D, 'more.css'), '.x{color:#2b1f18}\n.y{color:#2b1f18}\n.z{color:#0055fe}\n');
+await tool('check_ui', { all: true });
+const g = await post('decide', { choice: 'change', items: [{ file: 'more.css', line: 1, kind: 'color', value: '#2b1f18' }, { file: 'more.css', line: 2, kind: 'color', value: '#2b1f18' }, { file: 'more.css', line: 9, kind: 'color', value: '#2b1f18' }] });
+assert.ok(g.ok && g.done.length === 2 && g.failed.length === 1 && g.failed[0].error === 'moved', JSON.stringify(g));
+assert.equal(readFileSync(join(D, 'more.css'), 'utf8'), '.x{color:#2a1f18}\n.y{color:#2a1f18}\n.z{color:#0055fe}\n');
+assert.ok((await post('undo', { undo_id: g.undo_id, keys: g.done.map((d) => d.key) })).ok);
+assert.equal(readFileSync(join(D, 'more.css'), 'utf8'), '.x{color:#2b1f18}\n.y{color:#2b1f18}\n.z{color:#0055fe}\n', 'one undo puts the whole group back');
+const gk = await post('decide', { choice: 'keep', items: [{ file: 'more.css', line: 1, kind: 'color', value: '#2b1f18' }, { file: 'more.css', line: 2, kind: 'color', value: '#2b1f18' }] });
+assert.ok(gk.ok && gk.done.length === 2 && gk.undo_id);
+// 8. undo one click while later clicks in the same file stay (page clicks go back place by place)
+const half = await post('undo', { undo_id: gk.undo_id, key: gk.done[0].key });
+assert.ok(half.ok && /more\.css: #2b1f18/i.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')), 'still kept by the other click');
+assert.ok((await post('undo', { undo_id: gk.undo_id })).ok && !/more\.css/.test(readFileSync(join(D, '.picker/STYLE.md'), 'utf8')), 'the rest of the group goes back');
+writeFileSync(join(D, 'more.css'), '.x{color:#2b1f18}\n.y{color:#2b1f18}\n'); await tool('check_ui', { all: true });
+const c1 = await post('decide', { file: 'more.css', line: 1, kind: 'color', value: '#2b1f18', choice: 'change' });
+const c2 = await post('decide', { file: 'more.css', line: 2, kind: 'color', value: '#2b1f18', choice: 'change' });
+assert.ok(c1.ok && c2.ok, JSON.stringify([c1, c2]));
+const u1 = await post('undo', { undo_id: c1.undo_id, key: 'more.css:1:#2b1f18' });
+assert.ok(u1.ok, JSON.stringify(u1));
+assert.equal(readFileSync(join(D, 'more.css'), 'utf8'), '.x{color:#2b1f18}\n.y{color:#2a1f18}\n', 'only the first click goes back');
 p.kill(); console.log('live OK');
