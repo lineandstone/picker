@@ -89,7 +89,8 @@ async function call(name, a = {}) {
     case 'picker_status': {
       const r = await post('/v1/status', {}, V);
       const st = await getStyle(resolve(process.cwd()), V);
-      return { plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+      const eng = await engine(V).catch(() => null);
+      return { ...(eng && eng.version ? { engine: eng.version } : {}), plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
