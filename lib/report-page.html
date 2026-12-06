@@ -227,6 +227,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .notdone .at{margin-top:6px!important;font-size:12.5px;color:var(--muted)}.notdone .at code{font-size:12px;background:var(--soft);padding:2px 6px;border-radius:6px;color:var(--ink)}
 .notdone .say{margin-top:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;height:32px;padding:0 12px;cursor:pointer;font-size:13px;font-weight:600}
 .done-hero .big-share span{display:inline!important}.done-hero .big-share{padding:0 18px!important}
+.notdone.quiet{border-style:dashed}
 </style>
 </head>
 <body>
@@ -281,8 +282,10 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const canShare = d.applied && (SB - SA) >= 5 && SA <= SB / 2;
   const canShareNow = RS && RS.fixed && (d.moment ? true : canShare);
   const WHY = { moved: ['Changed since the check', 'The code moved after Picker looked. Run a check again and they will show up here.'], 'no-suggestion': ['No value in your style', 'Nothing in your style is close enough. Leave them, or change them yourself.'], 'read-only': ['Couldn’t write the file', 'The file is read-only or locked by another program.'], 'ask-assistant': ['Icons go through your assistant', 'Swapping an icon also changes imports, so your assistant does it.'], error: ['Something went wrong', 'Nothing was changed in these places.'] };
-  const notDone = (fl) => { if (!fl || !fl.length) return ''; const g = {}; for (const x of fl) (g[x.reason] = g[x.reason] || []).push(x);
-    return `<section class="notdone"><h2>${plural(fl.length, 'place')} ${fl.length === 1 ? 'wasn’t' : 'weren’t'} changed</h2>${Object.entries(g).map(([r, xs]) => { const [t, why] = WHY[r] || WHY.error; const say = xs.find((x) => x.say);
+  const notDone = (all) => { if (!all || !all.length) return ''; const eye = all.filter((x) => x.reason === 'no-suggestion'), fl = all.filter((x) => x.reason !== 'no-suggestion');
+    return box(fl, `${plural(fl.length, 'place')} ${fl.length === 1 ? 'wasn’t' : 'weren’t'} changed`) + box(eye, `${plural(eye.length, 'place')} ${eye.length === 1 ? 'needs' : 'need'} your eye`, true); };
+  const box = (fl, title, quiet) => { if (!fl.length) return ''; const g = {}; for (const x of fl) (g[x.reason] = g[x.reason] || []).push(x);
+    return `<section class="notdone${quiet ? ' quiet' : ''}"><h2>${title}</h2>${Object.entries(g).map(([r, xs]) => { const [t, why] = WHY[r] || WHY.error; const say = xs.find((x) => x.say);
       return `<div class="why"><p><b>${t}</b> <span>${plural(xs.length, 'place')}</span></p><p class="w">${esc(xs[0].summary || why)}</p><p class="at">${xs.slice(0, 4).map((x) => `<code>${esc(x.file.split('/').pop())}${x.line ? ':' + x.line : ''}</code>`).join(' ')}${xs.length > 4 ? ` and ${xs.length - 4} more` : ''}</p>${say ? `<button type="button" class="say" data-say="${esc(say.say)}">Copy the line for your assistant</button>` : ''}</div>`; }).join('')}</section>`; };
   const resultHero = () => { const n = RS.fixed || 0, all = n > 0 && (RS.to || 0) === 0, none = n === 0, left = RS.left_as_is || 0;
     const files = RS.files ? ` in ${plural(RS.files, 'file')}` : '';
