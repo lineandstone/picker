@@ -338,13 +338,13 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
       rr(x, y, w, h, R); c.fillStyle = S.surface; c.fill(); c.restore();
       c.save(); rr(x, y, w, h, R); c.clip(); const s = w / img.naturalWidth; c.drawImage(img, x, y, w, img.naturalHeight * s); if (dim) { c.fillStyle = S.dark ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.22)'; c.fillRect(x, y, w, h); } c.restore();
       c.save(); rr(x, y, w, h, R); c.strokeStyle = S.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)'; c.lineWidth = 2; c.stroke(); c.restore();
-      c.font = F(600, 18, S.font); const tw = c.measureText(lab).width + 28; const ly = lab === 'After' ? y + h - 54 : y + 18; rr(x + 18, ly, tw, 36, Math.min(18, R)); c.fillStyle = lab === 'After' ? S.accent : S.surface; c.fill();
+      c.font = F(600, 18, S.font); const tw = c.measureText(lab).width + 28; const ly = lab === 'After' ? y + h - 54 : y - 50; /* Before sits above its frame, never on the user's logo */ rr(x + 18, ly, tw, 36, Math.min(18, R)); c.fillStyle = lab === 'After' ? S.accent : S.surface; c.fill();
       T(lab, x + 32, ly + 24, F(600, 18, S.font), lab === 'After' ? S.onAccent : S.text); return h; };
     const ok = (im) => im && im.complete && im.naturalWidth;
     if (ok(o.after)) {
       const ar = o.after.naturalHeight / o.after.naturalWidth;
       if (portrait) { const top = hy + 130 + (o.head.more || []).slice(0, 3).length * 44, bot = H - P - 70, aw = 800, ah = Math.min(560, aw * ar, bot - top - 160), ay = bot - ah;
-        if (ok(o.before)) frame(o.before, P, top, 700, Math.min(460, ay - top + 120), 'Before', true); frame(o.after, W - aw + 40, ay, aw, ah, 'After'); }
+        if (ok(o.before)) frame(o.before, P, top + 56, 700, Math.min(460, ay - top + 64), 'Before', true); frame(o.after, W - aw + 40, ay, aw, ah, 'After'); }
       else { const aw = 880, ah = Math.min(620, aw * ar), ay = Math.max(240, Math.round((H - ah) / 2 + 70)); if (ok(o.before)) frame(o.before, 700, ay - 170, 640, 450, 'Before', true); frame(o.after, W - aw + 60, ay, aw, 620, 'After'); }
     } else {
       // no screen: a specimen of their style
