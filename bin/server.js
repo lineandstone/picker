@@ -21,6 +21,7 @@ import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 import { begin, end, keep, undo } from '../lib/undo.js';
 import { logRun, logStyle, log as logEvent, writePage } from '../lib/timeline.js';
 import { moment } from '../lib/share.js';
+import { setLang } from '../lib/i18n.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -62,6 +63,10 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
 ];
 
+// the conversation's language, so the pages and files Picker writes for people match it (remembered per project)
+const LANG = { type: 'string', description: 'The language the user writes to you in, as a code like "en" or "zh". Picker writes its pages and files (before/after page, STYLE.md, CHANGES.md) in it.' };
+for (const t of TOOLS) if (t.inputSchema.properties && t.inputSchema.properties.path) t.inputSchema.properties.lang = LANG;
+
 const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a Claude Code hook), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 const instructions = (client) => [
@@ -71,6 +76,7 @@ const instructions = (client) => [
   config().hook === 'claude-code' && /claude-code/i.test(client || '') ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
+  'Language: Picker answers you in English; always tell the user in the language they write to you in. Pass lang (e.g. "zh", "en") on your first Picker call in a project and whenever the user switches language, so the pages and files Picker writes match.',
 ].join(' ');
 
 // After a change: one line for the chat with a link to the before/after page on this computer (founder 12-06).
@@ -119,6 +125,7 @@ async function live(root, fileUrl, page = 'report.html') {
 }
 
 async function call(name, a = {}) {
+  if (a.lang) try { setLang(resolve(a.path || process.cwd()), a.lang); } catch {}
   switch (name) {
     case 'search_icons': await engine(V).catch(() => null); return search(a);
     case 'get_icon': return getIcon(a);
