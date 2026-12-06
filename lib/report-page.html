@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picker report</title>
+<!-- Interim layout. The final design comes from the design thread; it only needs to read PICKER_REPORT below. -->
+<style>
+:root{--bg:#fff;--ink:#2a1f18;--muted:#6b5e52;--line:#e2d5c0;--soft:#fbf7f0;--del:#fbebeb;--add:#e5f4e4;--accent:#2a1f18}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1410;--ink:#f6efe3;--muted:#b8a894;--line:#45362b;--soft:#211812;--del:#3a1f1a;--add:#1d2e1f;--accent:#f6efe3}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+main{max-width:1120px;margin:0 auto;padding:40px 16px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}p.sub{color:var(--muted);margin:0 0 28px}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:32px}
+.count{border:1px solid var(--line);border-radius:12px;padding:16px}.count b{display:block;font-size:28px;line-height:1.1}.count span{color:var(--muted);font-size:13px}
+h2{font-size:18px;margin:32px 0 12px}
+.row{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.row header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--soft);font-size:13px;color:var(--muted)}
+.row header code{color:var(--ink)}.sw{width:14px;height:14px;border-radius:4px;border:1px solid var(--line);display:inline-block;vertical-align:-2px}
+.pair{display:grid;grid-template-columns:1fr 1fr}.pair pre{margin:0;padding:8px 12px;font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+.pair pre:first-child{background:var(--del)}.pair pre:last-child{background:var(--add)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.fix{position:sticky;bottom:16px;display:flex;justify-content:flex-end;margin-top:24px}
+.fix a,.fix button{background:var(--accent);color:var(--bg);border:0;border-radius:10px;padding:0 20px;height:48px;font:600 15px/48px inherit;text-decoration:none;cursor:pointer}
+.empty{color:var(--muted)}
+@media (max-width:640px){.counts{grid-template-columns:1fr}.pair{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const PICKER_REPORT = /*PICKER_REPORT*/null;
+(() => {
+  const d = PICKER_REPORT, app = document.getElementById('app');
+  if (!d) { app.textContent = 'No report yet.'; return; }
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sw = (v) => /^(#|rgb|hsl)/i.test(v || '') ? `<i class="sw" style="background:${esc(v)}"></i>` : '';
+  const KIND = { color: 'Colour', radius: 'Corner', spacing: 'Spacing', font: 'Font size', icon: 'Icon' };
+  const GROUP = { demo: 'Demo or example area', status: 'Status colour', 'kept-apart': 'Kept apart from the brand colour', 'no-match': 'No close match' };
+  const TOOL = { unify_icons: 'Icons unified', unify_tokens: 'Colours and tokens unified', fix_style: 'Fixed to the project style', check_ui: 'Checked against the project style' };
+  const when = new Date(d.at).toLocaleString();
+  const fixed = d.fixed.map((c) => `<div class="row"><header><span class="tag">${KIND[c.kind] || c.kind}</span><code>${esc(c.file)}:${c.line}</code> ${sw(c.from)}<code>${esc(c.from)}</code> → ${sw(c.to)}<code>${esc(c.to)}</code></header>${c.before || c.after ? `<div class="pair"><pre>${esc(c.before)}</pre><pre>${esc(c.after)}</pre></div>` : ''}</div>`).join('');
+  const kept = d.kept.map((k) => `<div class="row"><header><span class="tag">${GROUP[k.group] || k.group}</span><code>${esc(k.file)}${k.line ? ':' + k.line : ''}</code>${k.value ? ` ${sw(k.value)}<code>${esc(k.value)}</code>` : ''}${k.places ? ` · ${k.places} place${k.places === 1 ? "" : "s"}` : ''}</header></div>`).join('');
+  const review = d.review.map((i) => `<div class="row"><header><span class="tag">${KIND[i.kind] || i.kind}</span><code>${esc(i.file)}:${i.line}</code> ${sw(i.value)}<code>${esc(i.value)}</code>${i.suggest ? ` → ${sw(i.suggest)}<code>${esc(i.suggest)}</code>` : ''}</header>${i.code ? `<div class="pair" style="grid-template-columns:1fr"><pre style="background:var(--soft)">${esc(i.code)}</pre></div>` : ''}</div>`).join('');
+  const btn = d.review.length ? (d.fix.url ? `<a href="${esc(d.fix.url)}" target="_blank" rel="noopener">${esc(d.fix.label)}</a>` : `<button id="fix">${esc(d.fix.label)}</button>`) : '';
+  app.innerHTML = `<h1>${TOOL[d.tool] || 'Picker report'}</h1><p class="sub">${when}${d.applied ? '' : ' · planned changes, your assistant is making them now'}</p>
+  <div class="counts"><div class="count"><b>${d.counts.fixed}</b><span>Unified</span></div><div class="count"><b>${d.counts.kept}</b><span>Kept on purpose</span></div><div class="count"><b>${d.counts.review}</b><span>Worth a look</span></div></div>
+  <h2>Unified</h2>${fixed || '<p class="empty">Nothing changed.</p>'}
+  <h2>Kept on purpose</h2>${kept || '<p class="empty">Nothing.</p>'}
+  <h2>Worth a look</h2>${review || '<p class="empty">Nothing.</p>'}
+  <div class="fix">${btn}</div>`;
+  const b = document.getElementById('fix');
+  if (b) b.onclick = async () => { try { await navigator.clipboard.writeText(d.fix.say); b.textContent = 'Copied. Paste it to your assistant.'; } catch { b.textContent = 'Tell your assistant: ' + d.fix.say; } };
+})();
+</script>
+</body>
+</html>

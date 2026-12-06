@@ -14,6 +14,7 @@ import { resolve } from 'node:path';
 import { config, save, licence, setLicence } from '../lib/config.js';
 import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
+import { writeReport, fromIcons, openReport } from '../lib/report.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -64,6 +65,15 @@ const instructions = (client) => [
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
 ].join(' ');
 
+// After a change: one line for the chat with a link to the before/after page on this computer (founder 12-06).
+const REPORT_NEXT = 'Reply in one line: what was done, then the before/after link as given. Do not list the places in the chat.';
+function reported(a, tool, r, applied = true) {
+  if (!r || r.error || !r.report) return r;
+  const { report, ...rest } = r;
+  const w = writeReport(resolve(a.path || process.cwd()), { tool, report, plan: config().plan || 'free', applied });
+  return w ? { ...rest, beforeAfter: w.url, next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
+}
+
 async function call(name, a = {}) {
   switch (name) {
     case 'search_icons': await engine(V).catch(() => null); return search(a);
@@ -72,14 +82,14 @@ async function call(name, a = {}) {
     case 'list_categories': return listCategories();
     case 'audit_icons': return audit(a);
     case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch { return OFFLINE; }
-    case 'unify_tokens': try { return (await engine(V)).unifyTokens(a); } catch { return OFFLINE; }
+    case 'unify_tokens': try { return reported(a, 'unify_tokens', (await engine(V)).unifyTokens(a)); } catch { return OFFLINE; }
     case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
     case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
     case 'confirm_style': try { return (await engine(V)).confirmStyle(a); } catch { return OFFLINE; }
-    case 'check_style': try { return (await engine(V)).checkStyle(a); } catch { return OFFLINE; }
+    case 'check_style': try { return reported(a, 'check_ui', (await engine(V)).checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
-    case 'fix_style': try { return (await engine(V)).fixStyle(a); } catch { return OFFLINE; }
-    case 'unify_icons': return unify(a, V);
+    case 'fix_style': try { return reported(a, 'fix_style', (await engine(V)).fixStyle(a)); } catch { return OFFLINE; }
+    case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? reported(a, 'unify_icons', { ...r, report: fromIcons(r) }, false) : r; }
     case 'check_icons': return check(a, V);
     case 'check_ui': return checkUi(a, V);
     case 'set_style': {
@@ -129,6 +139,10 @@ if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the Claude Code hook. Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.
+if (process.argv[2] === 'report') {
+  if (!openReport(resolve(process.argv[3] || process.cwd()))) { process.stderr.write('No Picker report in this project yet.\n'); process.exit(1); }
+  process.exit(0);
+}
 if (process.argv[2] === 'check') {
   let input = {}; try { if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
   if (input.stop_hook_active) process.exit(0); // never loop: Picker speaks once per finished task
