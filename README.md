@@ -14,6 +14,8 @@ After that, Picker remembers the project's icon style (library, size, stroke wid
 
 After every unify or fix, your assistant answers in one line with a **before/after link**. It opens a page on your computer (`.picker/report.html`) with three columns: what Picker unified, what it kept on purpose (status colours, demo areas), and what is worth a look. Each run is also added to `.picker/CHANGES.md`, so your team sees what changed. Open the latest page any time with `npx -y @lineandstone/icons-mcp report`. If your app runs on a local dev server, the page shows your own screens before and after, with each changed place marked (taken with the Chrome or Edge already on your computer; the images stay in `.picker/screens/`).
 
+Changed your mind? Say **"undo"**: Picker puts back its latest change (a fix, a unify, or a change to the project style), one change per call, newest first. It keeps the files as they were in `.picker/undo/` on your computer (the last 20 changes) and never overwrites a file you edited again since, unless you say so.
+
 Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.
 
 ## Privacy
@@ -37,7 +39,7 @@ Licence code: tell your assistant once ("activate Picker, my licence code is …
 
 ## Tools
 
-`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `check_ui` (once per finished task, checks what changed since the last commit against the project style: icons, colours, spacing, corners, font sizes; answers "OK" when all is fine and never repeats itself), `set_style`, `picker_status`, `picker_activate`.
+`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `undo` (puts back Picker's latest change), `check_ui` (once per finished task, checks what changed since the last commit against the project style: icons, colours, spacing, corners, font sizes; answers "OK" when all is fine and never repeats itself), `set_style`, `picker_status`, `picker_activate`.
 
 In Claude Code, `setup` also adds a Stop hook (`npx -y @lineandstone/icons-mcp check`), so the check runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Remove it from `~/.claude/settings.json` to turn it off.
 

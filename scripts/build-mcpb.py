@@ -34,6 +34,7 @@ manifest = {
     {"name": "audit_icons", "description": "See which icon libraries your project mixes"},
     {"name": "unify_icons", "description": "Switch every icon to one library (preview first)"},
     {"name": "check_ui", "description": "Check a finished task against the project style, once"},
+    {"name": "undo", "description": "Put back Picker's latest change, one per call"},
     {"name": "set_style", "description": "Set the project icon style (library, size, stroke)"},
     {"name": "search_icons", "description": "Find LINE & STONE icons by meaning"},
     {"name": "get_icon", "description": "Get one icon as SVG or React / Vue code"},

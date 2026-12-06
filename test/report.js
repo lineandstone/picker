@@ -41,6 +41,6 @@ for (const plan of ['pro', 'free']) {
     const log = readFileSync(join(proj, '.picker/CHANGES.md'), 'utf8');
     assert.match(log, /Fixed to the project style/); assert.match(log, /new\.css:1 #2b1f18 → #2a1f18/);
   } else assert.ok(!existsSync(join(proj, '.picker/CHANGES.md')), 'a check writes no CHANGES entry');
-  assert.equal(readFileSync(join(proj, '.picker/.gitignore'), 'utf8'), 'report.html\nreport.json\nscreens/\n');
+  assert.ok(['report.html', 'report.json', 'screens/'].every((l) => readFileSync(join(proj, '.picker/.gitignore'), 'utf8').split('\n').includes(l)));
   s.kill(); console.log(plan, 'report OK');
 }

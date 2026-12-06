@@ -16,6 +16,7 @@ import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
 import { writeReport, fromIcons, openReport } from '../lib/report.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
+import { begin, end, keep, undo } from '../lib/undo.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -47,6 +48,7 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { decline: { type: 'boolean', description: 'true when the user said no to remembering the style; Picker will not ask again in this project' }, changes: { type: 'object', description: 'Only what the user wants different, e.g. {"brand":"#0f766e"}, {"radius.button":10}, {"spacing.grid":8}, {"icon.library":"lucide"}' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'confirm_style', description: 'Save the proposed style as the project style after the user agreed. Writes .picker/style.json, a readable .picker/STYLE.md and a short rule in CLAUDE.md so every AI change follows it.',
     inputSchema: { type: 'object', properties: { rule: { type: 'boolean', description: 'false if the user does not want CLAUDE.md touched' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+  { name: 'undo', description: 'Undo Picker\'s latest change in this project (a fix, a unify, or a change to the project style), one change per call, newest first. Use when the user says "undo", "put it back" or "undo the last unify". First call without confirm: it returns ONE summary line to show the user; on yes call again with confirm: true.', inputSchema: { type: 'object', properties: { confirm: { type: 'boolean' }, force: { type: 'boolean', description: 'Also put back files that changed again since, only if the user asks' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'fix_style', description: 'Fix every place that check_ui found and can fix (only after the user agreed). Places that need a decision are left alone.',
     inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
@@ -60,7 +62,7 @@ const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call che
 const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a Claude Code hook), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 const instructions = (client) => [
   'Picker by LINE & STONE keeps the icons in this UI in one style. Keep every reply to the user short: one line, one question at most.',
-  'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, use git (or the backup you made).',
+  'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, call undo (it puts back Picker\'s latest change, one per call).',
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   config().hook === 'claude-code' && /claude-code/i.test(client || '') ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
@@ -84,7 +86,8 @@ async function reported(a, tool, run, { applied = true, before = null, screens: 
   // screens before the change, with where each place to change is
   let cap = null;
   if (app && before) { const items = await before().catch(() => []); cap = await captureBefore(root, app, items).catch(() => null); }
-  const r = await run();
+  begin(root, tool);
+  let r; try { r = await run(); } finally { end(r && r.summary); }
   if (!r || r.error || !r.report) return r;
   const { report, ...rest } = r;
   let screens = [];
@@ -107,11 +110,12 @@ async function call(name, a = {}) {
     case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch { return OFFLINE; }
     case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
     case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
-    case 'confirm_style': try { return (await engine(V)).confirmStyle(a); } catch { return OFFLINE; }
+    case 'confirm_style': try { const e = await engine(V); begin(resolve(a.path || process.cwd()), 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } return r; } catch { return OFFLINE; }
+    case 'undo': return undo(a);
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
     case 'fix_style': try { const e = await engine(V); return await reported(a, 'fix_style', () => e.fixStyle(a), { before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
-    case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => ({ ...r, report: fromIcons(r) }), { applied: false, screens: false }) : r; }
+    case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
     case 'check_ui': { const app = a.app ? appOf(a) : null; return checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); }
     case 'set_style': {
