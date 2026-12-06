@@ -108,6 +108,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .tl .more{display:none;padding:0 16px 14px}.tl .open .more{display:block}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:0;list-style:none}.chips li{display:inline-flex;align-items:center;gap:6px;font-size:13px;background:var(--bg);border-radius:999px;padding:4px 10px;color:var(--ink)}.chips i{width:8px;height:8px;border-radius:50%;background:currentColor}.chips li{color:inherit}.chips b{font-weight:600}
 .chips .k-font i{background:var(--k-font)}.chips .k-spacing i{background:var(--k-spacing)}.chips .k-radius i{background:var(--k-radius)}.chips .k-color i{background:var(--k-color)}.chips .k-icon i{background:var(--k-icon)}.chips li{color:var(--ink)!important}
+.tl .cmp{display:inline-flex;align-items:center;gap:4px;margin:-4px 16px 12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--bg)}.tl .cmp:hover{border-color:var(--ink)}.tl .cmp:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .files{margin:0;font-size:12.5px;color:var(--muted)}.files code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:6px;color:var(--ink)}
 .tl .ev[hidden],.tl .day[hidden]{display:none}
 @media (max-width:860px){.sum{grid-template-columns:1fr;gap:20px}}
@@ -199,6 +200,7 @@ const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"
     const det = kk.length || (e.files && e.files.length);
     return head + `<li class="ev t-${e.type}${e.ok || (e.type === 'check' && !e.places) ? ' ok' : ''}${major ? ' major' : ''}" data-g="${grp}"><span class="node">${ico(e.type)}</span>
       <div class="body"><button type="button" class="hd" ${det ? 'aria-expanded="false"' : 'tabindex="-1"'}><span class="tt">${t}</span><span class="tm">${tm(d)}</span><span class="ss">${s}</span></button>
+      ${e.report && !(r.fold && r.n > 1) ? `<a class="cmp" href="${esc(e.report)}">See before &amp; after<span aria-hidden="true"> →</span></a>` : ''}
       ${det ? `<div class="more">${kk.length ? `<ul class="chips">${kk.map(([k, v]) => `<li class="k-${k}"><i></i>${KIND[k] || esc(k)} <b>${n(v)}</b></li>`).join('')}</ul>` : ''}${e.files && e.files.length ? `<p class="files">${e.files.slice(0, 8).map((f) => `<code>${esc(f)}</code>`).join(' ')}${e.files.length > 8 ? ` and ${e.files.length - 8} more` : ''}</p>` : ''}</div>` : ''}</div></li>`; }).join('');
   const share = unified >= 5 ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share</span></button>` : '';
   app.innerHTML = bar(`<span class="when">${first.toDateString() === last.toDateString() ? day(first) : day(first) + ' – ' + day(last)}</span>${share}`) + `<main class="wrap">${hero}${kinds ? `<section class="sum"><h2>What Picker fixed</h2>${kinds}</section>` : ''}
