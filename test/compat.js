@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const OLD = process.argv[2] || new URL('../../lineandstone/icons-mcp/bin/server.js', import.meta.url).pathname;
@@ -13,7 +13,7 @@ const NEW = new URL('../bin/server.js', import.meta.url).pathname;
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
-const OLD_ALIASES = JSON.parse(readFileSync(new URL('../data/aliases.json', 'file://' + OLD), 'utf8')).libraries;
+const OLD_ALIASES = JSON.parse(readFileSync(join(dirname(resolve(OLD)), '../data/aliases.json'), 'utf8')).libraries;
 const stub = createServer(async (req, res) => {
   if (req.url !== '/v1/rules') return req.socket.destroy(); // everything else behaves as offline
   const key = webcrypto.getRandomValues(new Uint8Array(32)), iv = webcrypto.getRandomValues(new Uint8Array(12));
