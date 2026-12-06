@@ -12,7 +12,7 @@ Built for AI workflows. When an AI assistant writes your UI, it often mixes icon
 
 After that, Picker remembers the project's icon style (library, size, stroke width). Whenever your assistant writes new UI, it checks the icons against that style and tells you in one line only if something is off.
 
-After every unify or fix, your assistant answers in one line with a **before/after link**. It opens a page on your computer (`.picker/report.html`) with three columns: what Picker unified, what it kept on purpose (status colours, demo areas), and what is worth a look. Each run is also added to `.picker/CHANGES.md`, so your team sees what changed. Open the latest page any time with `npx -y @lineandstone/icons-mcp report`.
+After every unify or fix, your assistant answers in one line with a **before/after link**. It opens a page on your computer (`.picker/report.html`) with three columns: what Picker unified, what it kept on purpose (status colours, demo areas), and what is worth a look. Each run is also added to `.picker/CHANGES.md`, so your team sees what changed. Open the latest page any time with `npx -y @lineandstone/icons-mcp report`. If your app runs on a local dev server, the page shows your own screens before and after, with each changed place marked (taken with the Chrome or Edge already on your computer; the images stay in `.picker/screens/`).
 
 Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.
 

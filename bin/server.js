@@ -11,10 +11,11 @@ import { audit, unify } from '../lib/unify.js';
 import { engine, OFFLINE } from '../lib/engine.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
-import { config, save, licence, setLicence } from '../lib/config.js';
+import { config, save, licence, setLicence, project, setProject } from '../lib/config.js';
 import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
 import { writeReport, fromIcons, openReport } from '../lib/report.js';
+import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -35,19 +36,19 @@ const TOOLS = [
   { name: 'unify_icons', description: 'Make every icon in the project come from one library. Use when the user says "unify the icons", "make the icons consistent" or "switch the icons to X". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true and edit the files as described. Only icon names are sent to the Picker server, never code.',
     inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'], description: 'Only if the user named a library. Otherwise leave empty and Picker chooses (remembered per project).' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
   { name: 'check_ui', description: 'Check icons, colours, spacing, corners and font sizes against this project\'s style, on this computer (no code leaves it). Call it ONCE when you finish a task that changed UI code, not after each edit. With no files it checks what changed since the last commit. "OK" means say nothing.',
-    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' }, description: 'Only if there is no Git: the files you changed' }, all: { type: 'boolean', description: 'true only when the user asks to check the whole project' }, refresh: { type: 'boolean', description: 'true after the user said a new colour is intended' }, path: { type: 'string' } } } },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, files: { type: 'array', items: { type: 'string' }, description: 'Only if there is no Git: the files you changed' }, all: { type: 'boolean', description: 'true only when the user asks to check the whole project' }, refresh: { type: 'boolean', description: 'true after the user said a new colour is intended' }, path: { type: 'string' } } } },
   { name: 'set_style', description: 'Remember this project\'s icon style when the user states it (e.g. "use Lucide at 20px, stroke 1.5"). Pro / Team keep it in their account (shared by a team); Free keeps it on this computer.',
     inputSchema: { type: 'object', properties: { library: { type: 'string', enum: ['lucide', 'heroicons', 'tabler', 'phosphor', 'feather', 'material', 'lineandstone'] }, size: { type: 'number', description: 'Icon size in px' }, strokeWidth: { type: 'number' }, path: { type: 'string' } } } },
   { name: 'audit_tokens', description: 'Scan the project on this computer for colours, corner radii and spacing that are almost the same but not quite, or off the spacing grid. Free and local: code and colour values never leave the computer. Returns one summary line.',
     inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'unify_tokens', description: 'Tidy colours, corner radii and spacing to one token set. Use when the user says "unify the colours", "tidy the spacing" or "use the LINE & STONE tokens". First call without confirm: it returns ONE summary line to show the user. When they agree, call again with confirm: true; Picker edits the files itself. Then show the same screen before and after. Runs locally.',
-    inputSchema: { type: 'object', properties: { target: { type: 'string', enum: ['lineandstone', 'project'], description: '"project" (default) keeps this project\'s own colours and only merges the near-duplicates into them; "lineandstone" only when the user asks for the LINE & STONE tokens.' }, primary: { type: 'boolean', description: 'true when the user wants the project\'s own brand colour family moved to the token set\'s accent too' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, target: { type: 'string', enum: ['lineandstone', 'project'], description: '"project" (default) keeps this project\'s own colours and only merges the near-duplicates into them; "lineandstone" only when the user asks for the LINE & STONE tokens.' }, primary: { type: 'boolean', description: 'true when the user wants the project\'s own brand colour family moved to the token set\'s accent too' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' }, confirm: { type: 'boolean', description: 'true only after the user agreed to the summary' } } } },
   { name: 'propose_style', description: 'Read this project\'s design style from its own code (icon library, colours and what each is for, spacing, corner radius per kind of element, font sizes) and draw a sample screen in that style. Picker asks for this itself: call it when the user agreed to the question check_ui returned, or when the user asks for it. Show the one-line summary and the preview, ask once whether to keep it. Pass changes to adjust one thing. Local: colour values never leave the computer.',
     inputSchema: { type: 'object', properties: { decline: { type: 'boolean', description: 'true when the user said no to remembering the style; Picker will not ask again in this project' }, changes: { type: 'object', description: 'Only what the user wants different, e.g. {"brand":"#0f766e"}, {"radius.button":10}, {"spacing.grid":8}, {"icon.library":"lucide"}' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'confirm_style', description: 'Save the proposed style as the project style after the user agreed. Writes .picker/style.json, a readable .picker/STYLE.md and a short rule in CLAUDE.md so every AI change follows it.',
     inputSchema: { type: 'object', properties: { rule: { type: 'boolean', description: 'false if the user does not want CLAUDE.md touched' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'fix_style', description: 'Fix every place that check_ui found and can fix (only after the user agreed). Places that need a decision are left alone.',
-    inputSchema: { type: 'object', properties: { files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
+    inputSchema: { type: 'object', properties: { app: { type: 'string', description: 'Local address of the running app, e.g. http://localhost:5173, when a dev server is running. The before/after page then shows the user\'s own screens. Remembered for this project.' }, pages: { type: 'array', items: { type: 'string' }, description: 'Paths to show, e.g. ["/", "/pricing"]. Default: the home page and a few others.' }, files: { type: 'array', items: { type: 'string' } }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } } } },
   { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
     inputSchema: { type: 'object', properties: { kit: { type: 'string', description: 'Kit id from propose_style\'s recommended list' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } }, required: ['kit'] } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
@@ -62,16 +63,37 @@ const instructions = (client) => [
   'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, use git (or the backup you made).',
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   config().hook === 'claude-code' && /claude-code/i.test(client || '') ? CHECK_HOOK : CHECK_TOOL,
+  'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
 ].join(' ');
 
 // After a change: one line for the chat with a link to the before/after page on this computer (founder 12-06).
+// With the app's local address, the page shows the user's own screens before and after, with each place marked.
 const REPORT_NEXT = 'Reply in one line: what was done, then the before/after link as given. Do not list the places in the chat.';
-function reported(a, tool, r, applied = true) {
+const KW = { font: 'text', radius: 'corners', spacing: 'spacing', color: 'colour', icon: 'icon' };
+const named = (sel) => { const first = String(sel || '').split(',')[0].trim(), cls = [...first.matchAll(/\.([\w-]+)/g)].pop(); return (cls ? cls[1] : (first.split(/[\s>+~]+/).pop() || '').replace(/[:\[].*$/, '')).replace(/[-_]+/g, ' ').trim() || 'element'; };
+const labelled = (i) => ({ ...i, label: `${named(i.selector)}: ${KW[i.kind] || i.kind} ${i.from ?? i.value}${(i.to ?? i.suggest) ? ` → ${i.to ?? i.suggest}` : ''}` });
+function appOf(a) {
+  const root = resolve(a.path || process.cwd());
+  const url = a.app && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|[\w.-]+\.(localhost|test))(:\d+)?(\/|$)/i.test(a.app) ? a.app : project(root).app;
+  if (a.app && url === a.app) setProject(root, { app: a.app });
+  return url ? { url, pages: a.pages } : null;
+}
+async function reported(a, tool, run, { applied = true, before = null, screens: shoot = true } = {}) {
+  const root = resolve(a.path || process.cwd()), app = shoot ? appOf(a) : null;
+  // screens before the change, with where each place to change is
+  let cap = null;
+  if (app && before) { const items = await before().catch(() => []); cap = await captureBefore(root, app, items).catch(() => null); }
+  const r = await run();
   if (!r || r.error || !r.report) return r;
   const { report, ...rest } = r;
-  const w = writeReport(resolve(a.path || process.cwd()), { tool, report, plan: config().plan || 'free', applied });
-  return w ? { ...rest, beforeAfter: w.url, next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
+  let screens = [];
+  if (app) {
+    const items = (tool === 'check_ui' ? report.review : report.fixed).map(labelled);
+    screens = tool === 'check_ui' ? await captureNow(root, app, items).catch(() => []) : await captureAfter(root, cap, items).catch(() => []);
+  }
+  const w = writeReport(root, { tool, report, plan: config().plan || 'free', applied, screens });
+  return w ? { ...rest, beforeAfter: w.url, ...(app && !screens.length ? { screens: 'Your app could not be opened in a local browser, so the page shows code instead.' } : {}), next: [rest.next, REPORT_NEXT].filter(Boolean).join(' ') } : rest;
 }
 
 async function call(name, a = {}) {
@@ -82,16 +104,16 @@ async function call(name, a = {}) {
     case 'list_categories': return listCategories();
     case 'audit_icons': return audit(a);
     case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch { return OFFLINE; }
-    case 'unify_tokens': try { return reported(a, 'unify_tokens', (await engine(V)).unifyTokens(a)); } catch { return OFFLINE; }
+    case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch { return OFFLINE; }
     case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
     case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
     case 'confirm_style': try { return (await engine(V)).confirmStyle(a); } catch { return OFFLINE; }
-    case 'check_style': try { return reported(a, 'check_ui', (await engine(V)).checkStyle(a)); } catch { return OFFLINE; }
+    case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
-    case 'fix_style': try { return reported(a, 'fix_style', (await engine(V)).fixStyle(a)); } catch { return OFFLINE; }
-    case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? reported(a, 'unify_icons', { ...r, report: fromIcons(r) }, false) : r; }
+    case 'fix_style': try { const e = await engine(V); return await reported(a, 'fix_style', () => e.fixStyle(a), { before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
+    case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => ({ ...r, report: fromIcons(r) }), { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
-    case 'check_ui': return checkUi(a, V);
+    case 'check_ui': { const app = a.app ? appOf(a) : null; return checkUi({ ...a, shoot: app ? (review) => captureNow(resolve(a.path || process.cwd()), app, review.map(labelled)) : null }, V); }
     case 'set_style': {
       const r = await setStyle(resolve(a.path || process.cwd()), a, V);
       return r.error ? r : { summary: `Project style saved${r.where === 'account' ? ' to your Picker account' : ' on this computer'}: ${describe(r.spec)}.` };
