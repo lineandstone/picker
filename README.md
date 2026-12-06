@@ -22,7 +22,7 @@ Full policy: https://lineandstoneco.com/legal/privacy/#picker
 - To unify, Picker sends the Picker server only: icon names, which library they come from, the target library, your licence code (stored only as a salted hash), a random install id and the Picker version.
 - The project style is kept on your computer. With Pro or Team it is also saved with your licence (only the library, size and stroke width), so your other computers and your team use the same style. Checking icons against it runs on your computer.
 - Searching and inserting LINE & STONE icons, and unlocking a purchased LINE & STONE download, work offline.
-- Checking colours, spacing and the project style needs Picker's server (picker-api.lineandstoneco.com); colour values are not sent. In a cloud coding session with limited internet, add that address to the session's allowed hosts.
+- Checking colours, spacing and the project style needs Picker's server (picker-api.lineandstoneco.com); colour values are not sent. In a cloud coding session with limited internet, add that address to the session's allowed hosts. Behind a proxy (HTTPS_PROXY set), Picker restarts itself with Node's proxy support turned on (NODE_USE_ENV_PROXY=1, Node 22.21+ or 24.5+).
 - To keep demo screens or examples out of the project style, list them in a `.pickerignore` file (one path or glob per line), or wrap them in `picker-ignore-start` / `picker-ignore-end` comments, or add `data-picker-ignore` to the element.
 
 ## Plans

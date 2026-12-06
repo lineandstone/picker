@@ -2,6 +2,7 @@
 // Picker by LINE & STONE — MCP server (stdio, no dependencies).
 // Keeps the icons in an AI-built UI in one style. The project scan runs on this computer;
 // only icon names, library ids, the licence code and an install id go to the Picker server.
+import '../lib/proxy.js';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
