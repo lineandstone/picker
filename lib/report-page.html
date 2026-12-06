@@ -204,6 +204,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .pat > summary .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}.pat > summary .cnt{font-size:13px;color:var(--muted);white-space:nowrap}
 .pat > summary .ra{padding:0}.pat .rows{margin-left:22px}.pat.done > summary .ch{opacity:.62}
 @media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
+.fixbar[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -324,7 +325,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     if (p && b) { p.innerHTML = `Ready to fix ${plural(n, 'place')}?<small>${plural(new Set(open().map((r) => r.file)).size, 'file')} will change. You can undo any of it.</small>`; b.textContent = `Fix ${plural(n, 'place')}`; } };
   const mark = (box, j) => { if (box.classList.contains('ra') && (j.state === 'kept' || j.state === 'changed')) { handled.add(key(box)); fixText(); } const row = box.closest('.row'); box._was = box._was || box.innerHTML; box.dataset.undo = j.undo_id || ''; box.dataset.state = j.state;
     row.classList.add('done', 'is-' + j.state); box.innerHTML = doneHtml(j.state, j.to); };
-  const unmark = (box) => { handled.delete(key(box)); fixText(); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); box.innerHTML = box._was; box._was = null; };
+  const unmark = (box) => { handled.delete(key(box)); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); if (box._was != null) box.innerHTML = box._was; box._was = null; delete box.dataset.state; delete box.dataset.undo; delete box.dataset.by; fixText(); };
   const rowNote = (box, html) => { let n = box.querySelector('.msg'); if (!n) { n = document.createElement('span'); n.className = 'msg'; box.prepend(n); } n.innerHTML = html; };
   const offl = () => { const o = $('.offl'); if (o) { o.classList.remove('flash'); void o.offsetWidth; o.classList.add('flash'); o.scrollIntoView({ block: 'nearest' }); } };
   async function act(b) { const box = b.closest('.ra, .undo'), a = b.dataset.a;
@@ -344,15 +345,20 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   async function actAll(b) { const box = b.closest('.ra.all'), grp = b.closest('.pat'), a = b.dataset.a;
     if (!LIVE) { offl(); return; }
     const kids = $$('.rows .ra', grp);
-    if (a === 'revert') { b.disabled = true; for (const k of kids.filter((k) => k.dataset.undo && k.dataset.by === 'all')) { const j = await call('/undo', { undo_id: k.dataset.undo, key: key(k) }); if (j.ok) unmark(k); }
-      box.innerHTML = box._was; box._was = null; grp.classList.remove('done'); return; }
-    $$('button', box).forEach((x) => x.disabled = true); let n = 0;
-    for (const k of kids.filter((k) => !k.dataset.state)) { const j = await call('/decide', { file: k.dataset.file, line: Number(k.dataset.line) || null, kind: k.dataset.kind, value: k.dataset.value, choice: a });
-      if (j.ok) { mark(k, j); k.dataset.by = 'all'; n++; continue; }
-      if (j.error === 'pro') { rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">Change needs Pro →</a>`); break; }
-      if (j.summary) rowNote(k, esc(j.summary)); }
+    $$('button', box).forEach((x) => x.disabled = true);
+    if (a === 'revert') { const j = await call('/undo', { undo_id: box.dataset.undo });
+      $$('button', box).forEach((x) => x.disabled = false);
+      if (j.ok) { kids.filter((k) => k.dataset.state && (k.dataset.undo === box.dataset.undo || !k.dataset.undo)).forEach(unmark); box.innerHTML = box._was; box._was = null; box.dataset.undo = ''; grp.classList.remove('done'); }
+      else if (j.summary) rowNote(box, esc(j.summary)); return; }
+    const open = kids.filter((k) => !k.dataset.state), byKey = new Map(open.map((k) => [key(k), k]));
+    const j = await call('/decide', { choice: a, items: open.map((k) => ({ file: k.dataset.file, line: Number(k.dataset.line) || null, kind: k.dataset.kind, value: k.dataset.value })) });
     $$('button', box).forEach((x) => x.disabled = false);
-    if (n) { box._was = box.innerHTML; grp.classList.add('done'); box.innerHTML = `<span class="ok">✓ ${a === 'keep' ? 'Kept' : 'Changed'} ${n}</span><button type="button" data-a="revert">Undo</button>`; } }
+    if (!j.ok && j.error === 'pro') { rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">Change needs Pro →</a>`); return; }
+    for (const dn of j.done || []) { const k = byKey.get(String(dn.key).toLowerCase()) || byKey.get(dn.key); if (k) mark(k, { state: dn.state, to: dn.to, undo_id: j.undo_id }); }
+    for (const fl of j.failed || []) { const k = byKey.get(fl.key); if (k && fl.summary) rowNote(k, esc(fl.summary)); }
+    const n = (j.done || []).length;
+    if (n) { box._was = box.innerHTML; box.dataset.undo = j.undo_id; grp.classList.add('done'); box.innerHTML = `<span class="ok">✓ ${a === 'keep' ? 'Kept' : 'Changed'} ${n}</span><button type="button" data-a="revert">Undo</button>`; }
+    else if (j.summary) rowNote(box, esc(j.summary)); }
   // a reload shows what was already clicked
   if (LIVE && LV.decided) { const paint = () => $$('#panel .ra, #panel .undo').forEach((box) => { const v = LV.decided[key(box)]; if (v && !box.dataset.state) mark(box, v); });
     new MutationObserver(paint).observe($('#panel'), { childList: true }); paint(); }
