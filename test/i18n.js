@@ -35,7 +35,7 @@ const zh = await run({}, 'zh', '47701');
 assert.match(zh.style, /^# 项目风格/); assert.match(zh.style, /## 特意保留的例外/);
 assert.match(zh.changes, /^# Picker 改动记录/); assert.match(zh.changes, /按项目风格修复/); assert.match(zh.changes, /特意保留/);
 assert.equal(zh.report.lang, 'zh'); assert.equal(zh.live.lang, 'zh'); assert.match(zh.timeline, /"lang":"zh"/);
-assert.match(zh.k.summary, /已保留原样/);
+assert.match(zh.k.summary, /已保持原样/);
 assert.match(zh.init.result.instructions, /always tell the user in the language they write/);
 // 2. no language from the conversation: the computer's language
 const sys = await run({ LANG: 'zh_CN.UTF-8' }, null, '47702');

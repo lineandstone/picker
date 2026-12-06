@@ -6,16 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>Picker report</title>
+<!-- Words come from the I18N table in the script (en, zh). Language: PICKER_REPORT.lang, then PICKER_LIVE.lang, then the browser, then English. -->
 <!-- Picker report page, design v1 (design thread, 2026-12-06). Self-contained: no network, opens from file://.
      Picker fills PICKER_REPORT below; the page only reads it. -->
 <style>
 :root{--bg:#fff;--soft:#F6F3EE;--soft2:#EFE9E1;--ink:#2A1F18;--muted:#6B5E52;--faint:#A89C90;--line:#ECE6DC;--gold:#D9A637;--verm:#B23A2B;
 --del:#FBECE8;--delk:#B23A2B;--add:#E7F2EA;--addk:#2F6B4F;--k-font:#B23A2B;--k-spacing:#2F6B4F;--k-radius:#8A5A12;--k-color:#5B4A9E;--k-icon:#284672;
---serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+--serif:"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif SC",serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#17110D;--soft:#211913;--soft2:#2B2119;--ink:#F6EFE3;--muted:#B8A894;--faint:#7D6E60;--line:#3A2D23;
 --del:#3A1E19;--delk:#F0A493;--add:#1B2E22;--addk:#9CD3B0;--k-font:#F0A493;--k-spacing:#9CD3B0;--k-radius:#E8C27A;--k-color:#C3B4F0;--k-icon:#A9C3EE;color-scheme:dark}}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
 .wrap{max-width:1120px;margin:0 auto;padding:0 32px}
@@ -63,14 +64,14 @@ code,.mono{font-family:var(--mono)}
 .cmp{position:relative;--x:100%;user-select:none;touch-action:pan-y;cursor:ew-resize;line-height:0;aspect-ratio:var(--ar,1280/900);background:var(--soft)}
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;display:block}.cmp .bf{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
 .mks{position:absolute;inset:0;pointer-events:none}.mk{position:absolute;border:2px solid currentColor;border-radius:8px;transition:opacity .25s,box-shadow .2s}.mk.off{opacity:0}.mk.on{box-shadow:0 0 0 4px color-mix(in srgb,currentColor 25%,transparent)}
-.mk span{position:absolute;top:-10px;left:-10px;width:18px;height:18px;border-radius:50%;background:currentColor;display:grid;place-items:center;font:600 10.5px/1 Inter,system-ui,sans-serif}.mk span em{font-style:normal;color:#fff}
+.mk span{position:absolute;top:-10px;left:-10px;width:18px;height:18px;border-radius:50%;background:currentColor;display:grid;place-items:center;font:600 10.5px/1 Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif}.mk span em{font-style:normal;color:#fff}
 .mlist{margin:14px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 20px;font-size:13.5px}
 .mlist li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:start;padding:6px 8px;border-radius:10px}.mlist li:hover,.mlist li.on{background:var(--soft)}
-.mlist i{width:20px;height:20px;border-radius:50%;background:currentColor;display:grid;place-items:center;font:600 10.5px/1 Inter,system-ui,sans-serif;font-style:normal}.mlist i em{font-style:normal;color:#fff}.mlist span{color:var(--ink)}.mlist small{display:block;color:var(--muted);font:12px var(--mono)}
+.mlist i{width:20px;height:20px;border-radius:50%;background:currentColor;display:grid;place-items:center;font:600 10.5px/1 Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;font-style:normal}.mlist i em{font-style:normal;color:#fff}.mlist span{color:var(--ink)}.mlist small{display:block;color:var(--muted);font:12px var(--mono)}
 .cmp .hd{position:absolute;top:0;bottom:0;left:var(--x);pointer-events:none}.cmp .hd::before{content:'';position:absolute;inset:0 auto 0 -1px;width:2px;background:var(--gold)}
 .cmp .hd b{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:var(--gold);color:#2A1F18;display:grid;place-items:center}
 .cmp .hd svg{width:16px;height:16px}
-.cmp .tg{position:absolute;bottom:12px;font:600 12px/1 Inter,system-ui,sans-serif;padding:6px 10px;border-radius:999px;background:rgba(42,31,24,.85);color:#fff}.cmp .tg.a{right:12px;background:#fff;color:#2A1F18}.cmp .tg.b{left:12px}
+.cmp .tg{position:absolute;bottom:12px;font:600 12px/1 Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;padding:6px 10px;border-radius:999px;background:rgba(42,31,24,.85);color:#fff}.cmp .tg.a{right:12px;background:#fff;color:#2A1F18}.cmp .tg.b{left:12px}
 
 /* lists */
 .lists{padding:16px 0 64px;border-top:1px solid var(--line)}
@@ -89,7 +90,7 @@ code,.mono{font-family:var(--mono)}
 .file > summary::-webkit-details-marker{display:none}
 .file > summary::before{content:'';width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .2s;margin:0 4px 0 2px}
 .file[open] > summary::before{transform:rotate(45deg)}
-.file > summary small{font:13px Inter,system-ui,sans-serif;color:var(--muted)}
+.file > summary small{font:13px Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--muted)}
 .rows{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:2px}
 .row{border-radius:12px;background:var(--soft)}
 .row > button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:10px 72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;font-size:14px}
@@ -200,7 +201,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .ra button:hover,.ra button.pri:hover{background:var(--soft2);color:var(--ink)}.ra button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 @media (hover:none){.ra button,.ra button.pri{color:var(--muted)}}
 .row.wf .ln{width:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row.wf .ln b{font-weight:500;color:var(--ink)}.row.wf > button{grid-template-columns:10px minmax(0,150px) minmax(0,1fr) auto}
-.pat{border-top:1px solid var(--line)}.pat > summary{font:500 14px Inter,system-ui,sans-serif;padding:12px 0;gap:12px}.pat > summary .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0}.pat > summary .k{color:var(--muted);font-size:13px}
+.pat{border-top:1px solid var(--line)}.pat > summary{font:500 14px Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;padding:12px 0;gap:12px}.pat > summary .ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0}.pat > summary .k{color:var(--muted);font-size:13px}
 .pat > summary .dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}.pat > summary .cnt{font-size:13px;color:var(--muted);white-space:nowrap}
 .pat > summary .ra{padding:0}.pat .rows{margin-left:22px}.pat.done > summary .ch{opacity:.62}
 @media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
@@ -218,7 +219,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 .done-hero .instyle{font:italic 400 clamp(32px,4vw,44px)/1.1 var(--serif);margin:18px 0 0;animation:dh-in .6s ease 1.4s both}
 .done-hero .lead{margin:14px auto 0;text-align:center;animation:dh-in .6s ease 1.5s both}
 .done-hero .dacts{display:flex;align-items:center;gap:20px;margin-top:28px;flex-wrap:wrap;justify-content:center;animation:dh-in .6s ease 1.6s both}
-.done-hero .big-share{height:44px;padding:0 18px;font-size:15px}.done-hero .lnk{border:0;background:none;padding:0;font:600 14px Inter,system-ui,sans-serif;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}.done-hero a.lnk{text-decoration:none;color:var(--ink)}.done-hero .lnk:hover{color:var(--ink)}
+.done-hero .big-share{height:44px;padding:0 18px;font-size:15px}.done-hero .lnk{border:0;background:none;padding:0;font:600 14px Inter,system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}.done-hero a.lnk{text-decoration:none;color:var(--ink)}.done-hero .lnk:hover{color:var(--ink)}
 .done-hero.none .big{color:var(--faint)}.done-hero.undone .big{opacity:.4}
 @keyframes dh-in{from{opacity:0;transform:translateY(8px)}}@keyframes dh-from{from{opacity:0}}@keyframes dh-star{from{opacity:0;transform:scale(.2) rotate(-30deg)}}
 @media (prefers-reduced-motion:reduce){.done-hero *{animation:none!important}}
@@ -237,102 +238,364 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
 (() => {
   const d = PICKER_REPORT, app = document.getElementById('app');
   const LV = window.PICKER_LIVE && window.PICKER_LIVE.url && window.PICKER_LIVE.token ? window.PICKER_LIVE : null, LIVE = !!LV;
+  const DATA_LANG = d && d.lang;
+  // ---- words. One table per language: add a language by adding a table with the same keys. A missing key falls back to English.
+  // {n} and other names are filled in by t(); numbers are formatted for the language. A value with one/other is a plural.
+  // The brand line "Kept in style by Picker" is not in the table: it stays in English in every language.
+  const I18N = {
+    en: {
+      'title.report': 'Picker report', 'title.tl': 'This project',
+      'bar.report': 'Report', 'bar.project': 'This project',
+      'saved.lg': 'All changes saved · every one can be undone', 'saved.sm': 'Saved', 'saving': 'Saving…', 'notsaved': 'Not saved',
+      'err.offline': 'Picker isn’t running, so nothing changed.', 'err.stale': 'This page is out of date. Open it again from Picker.',
+      'empty.report': 'No report yet. Ask your assistant to run Picker.',
+      'kind.font': 'Text size', 'kind.spacing': 'Spacing', 'kind.radius': 'Corner', 'kind.color': 'Colour', 'kind.icon': 'Icon',
+      'kinds.font': 'Text sizes', 'kinds.spacing': 'Spacing', 'kinds.radius': 'Corners', 'kinds.color': 'Colours', 'kinds.icon': 'Icons',
+      'grp.demo': 'Demos and examples', 'grp.demo.d': 'Product screens shown inside your pages.',
+      'grp.status': 'Status colours', 'grp.status.d': 'Success, warning and error stay as they are.',
+      'grp.kept-apart': 'Set apart', 'grp.kept-apart.d': 'Close to a style colour, but used for something else.',
+      'grp.no-match': 'No close match', 'grp.no-match.d': 'Nothing in your style is near enough, so it stays.',
+      'grp.yours': 'Left by you', 'grp.yours.d': 'You chose to leave these as they are.',
+      'tool.unify_icons': 'Icons unified', 'tool.unify_tokens': 'Style unified', 'tool.fix_style': 'Fixed to your style', 'tool.check_ui': 'Checked against your style',
+      'n.place': { one: '{n} place', other: '{n} places' }, 'n.change': { one: '{n} change', other: '{n} changes' },
+      'n.file': { one: '{n} file', other: '{n} files' }, 'n.value': { one: '{n} value', other: '{n} values' },
+      'n.day': { one: '{n} day', other: '{n} days' }, 'n.check': { one: '{n} check', other: '{n} checks' },
+      'n.stylevalue': { one: '{n} style value', other: '{n} style values' },
+      'dot': '.', 'line': 'line {n}', 'at.line': ' · line {n}', 'more.n': ' and {n} more',
+      'hero.planned': { one: '<b>{n} change planned.</b> Your assistant is making it now. This page fills in when it’s done.', other: '<b>{n} changes planned.</b> Your assistant is making them now. This page fills in when it’s done.' },
+      'hero.inprogress': 'In progress',
+      'hero.follow': { one: '<b>{n} place now follows your style.</b>', other: '<b>{n} places now follow your style.</b>' },
+      'hero.notyet': { one: '<b>{n} place doesn’t follow your style yet.</b>', other: '<b>{n} places don’t follow your style yet.</b>' },
+      'hero.all': '<b>Everything follows your style.</b>',
+      'hero.kept': { one: ' {n} place left on purpose.', other: ' {n} places left on purpose.' },
+      'hero.look': ' {n} worth a look.',
+      'hero.leftmix': { one: ' {n} place left, left on purpose or worth a look.', other: ' {n} places left, left on purpose or worth a look.' },
+      'hero.leftlook': { one: ' {n} place left, worth a look.', other: ' {n} places left, worth a look.' },
+      'hero.none': ' Nothing left off the style.',
+      'kinds.ba': 'Off the style, before and after', 'kinds.by': 'By kind', 'allgood': 'Nothing to change.',
+      'why.moved': 'Changed since the check', 'why.moved.d': 'The code moved after Picker looked. Run a check again and they will show up here.',
+      'why.no-suggestion': 'No value in your style', 'why.no-suggestion.d': 'Nothing in your style is close enough. Leave them, or change them yourself.',
+      'why.read-only': 'Couldn’t write the file', 'why.read-only.d': 'The file is read-only or locked by another program.',
+      'why.ask-assistant': 'Icons go through your assistant', 'why.ask-assistant.d': 'Swapping an icon also changes imports, so your assistant does it.',
+      'why.error': 'Something went wrong', 'why.error.d': 'Nothing was changed in these places.',
+      'nd.fail': { one: '{n} place wasn’t changed', other: '{n} places weren’t changed' },
+      'nd.eye': { one: '{n} place needs your eye', other: '{n} places need your eye' },
+      'nd.say': 'Copy the line for your assistant',
+      'rs.fixed': { one: '<b>{n} place fixed{files}.</b>', other: '<b>{n} places fixed{files}.</b>' },
+      'rs.infiles': { one: ' in {n} file', other: ' in {n} files' },
+      'rs.cant': { one: ' {n} place couldn’t be changed, see why below.', other: ' {n} places couldn’t be changed, see why below.' },
+      'rs.left': { one: ' {n} place left as is, on purpose.', other: ' {n} places left as is, on purpose.' },
+      'rs.none': 'Your files are as they were. See why below.',
+      'rs.say.none': 'Nothing was changed.', 'rs.say.all': 'In style.', 'rs.say.almost': 'Almost in style.',
+      'rs.eb.none': 'Not fixed', 'rs.eb': 'Just now',
+      'share.this': 'Share this', 'share.result': 'Share result', 'share': 'Share',
+      'undo.all': 'Undo all', 'undoing': 'Undoing…', 'undone.say': 'Undone.', 'undone.lead': '<b>Your files are back as they were.</b>',
+      'see.project': 'See the whole project →',
+      'scr.title': 'Your screens', 'scr.after': '{name}, after', 'scr.before': '{name}, before', 'before': 'Before', 'after': 'After',
+      'tab.unified': 'Unified', 'tab.planned': 'Planned', 'tab.kept': 'Left on purpose', 'tab.review': 'Worth a look', 'tab.none': '{name} · none',
+      'details': 'Details', 'code': 'Code', 'undo.this': 'Undo this change', 'undo.now': 'Takes effect right away.',
+      'leave': 'Leave', 'fix': 'Fix', 'undo': 'Undo', 'notinstyle': 'not in your style',
+      'cap': 'Showing the first {n}. Every change is in <code>.picker/CHANGES.md</code>.',
+      'kept.none': 'Nothing left on purpose.', 'show': 'Show', 'all': 'All',
+      'empty.fixed': 'Nothing needed changing.', 'empty.review': 'Nothing to look at.',
+      'lede.kept': 'Left as they are, on purpose.', 'lede.free': 'Places that don’t follow your style yet.',
+      'lede.review': 'Picker wasn’t sure about these. Have a look before anything changes.',
+      'foot.changes': 'Every change is recorded in <code>.picker/CHANGES.md</code> and can be undone at any time · ',
+      'foot.style': 'Your style is in <code>.picker/STYLE.md</code>',
+      'fb.pro': { one: 'Picker can fix {n} place for you.', other: 'Picker can fix {n} places for you.' },
+      'fb.pro.sub': 'Pro fixes them in your code, and shows you each change first.',
+      'fb.ready': { one: 'Ready to fix {n} place?', other: 'Ready to fix {n} places?' },
+      'fb.files': { one: '{n} file will change. You can undo any of it.', other: '{n} files will change. You can undo any of it.' },
+      'fb.copy': 'Copy this, then paste it to your assistant: “{say}”',
+      'fb.withpro': 'Fix with Pro', 'fb.these': 'Fix these',
+      'fb.fixn': { one: 'Fix {n} place', other: 'Fix {n} places' }, 'fb.fixnum': 'Fix {n}',
+      'fb.ask': { one: 'Fix {n} place?', other: 'Fix {n} places?' }, 'fb.ask.rest': { one: 'Fix the remaining {n} place?', other: 'Fix the remaining {n} places?' },
+      'fb.confirm': { one: 'Fix {n} place in {files}?', other: 'Fix {n} places in {files}?' },
+      'fb.confirm.rest': { one: 'Fix the remaining {n} place in {files}?', other: 'Fix the remaining {n} places in {files}?' },
+      'fb.kept': { one: 'The {n} you left stays as it is. ', other: 'The {n} you left stay as they are. ' },
+      'fb.listed': 'Each fix is listed after, with Undo.',
+      'fb.fixed': { one: '{n} place fixed.', other: '{n} places fixed.' },
+      'notnow': 'Not now', 'fixthem': 'Fix them', 'fixing': 'Fixing…',
+      'pro.need': 'Fixing needs Pro.', 'pro.need.sub': 'Checks stay free. Pro fixes them for you, with Undo on every change.', 'pro.see': 'See Pro', 'pro.link': 'Fixing needs Pro →',
+      'offl': 'To use the buttons on this page, run <code>{cmd}</code> in the project folder.',
+      'copy': 'Copy', 'copied': 'Copied', 'selectcopy': 'Select it to copy',
+      'st.undone': '↺ Undone', 'st.left': 'Left as is', 'st.fixed': 'Fixed', 'st.fixedto': 'Fixed to {to}',
+      'g.done': 'Done', 'g.left': 'Left', 'g.fixed': 'Fixed', 'g.count': '{lab} {n}', 'g.of': '{lab} {n} of {m}',
+      'say.copied': 'Copied. Paste it to your assistant.', 'say.say': 'Say: {say}',
+      'nosug': 'No value in your style for this. Leave it, or change it yourself.',
+      'sh.close': 'Close', 'sh.preview': 'Share card preview', 'sh.title.tl': 'Share this project',
+      'sh.size': 'Size', 'sh.p45': 'Portrait · 4:5',
+      'sh.addba': 'Add your before and after', 'sh.addba.sub': 'Your own screens make the card yours. Off until you turn it on.',
+      'sh.addone': 'Add a screen', 'sh.addone.sub': 'Your own screen, after Picker. Off by default.',
+      'sh.fine': 'Only numbers by default, no code. The image is made on this computer and never uploaded.',
+      'sh.fine.tl': 'Numbers only by default: no file names, values or code. Made on this computer, never uploaded.',
+      'sh.save': 'Save image', 'sh.copy': 'Copy image', 'sh.post': 'Post to', 'sh.more': 'More',
+      'sh.tip': 'Opens the post with the image copied, ready to paste.',
+      'sh.tip.ok': 'Image copied. Paste it into the post.', 'sh.tip.no': 'Save the image first, then add it to the post.',
+      'sh.badge': 'README badge', 'sh.light': 'Light', 'sh.dark': 'Dark', 'sh.savesvg': 'Save SVG',
+      'sh.how.md': 'Save the SVG to {file} in your project, then paste this into README.md.',
+      'sh.how.svg': 'Save it as {file}, or paste it where SVG is accepted.',
+      'sh.selecttext': 'Select the text to copy it', 'sh.rclick.save': 'Right-click the image to save it', 'sh.rclick.copy': 'Right-click the image to copy it',
+      'post.nums': '{nums} places off the style in my project. Kept in style by Picker', 'post.plain': 'My project, kept in style by Picker',
+      'po.eb': 'MY PROJECT', 'po.cap': 'places off the style', 'po.alt': 'places brought into style', 'po.alt.tl': 'places brought into your style',
+      'mom.first': 'First pass, in style', 'mom.launch': 'Launch day, in style', 'mom.streak': '{n} days, in style',
+      'card.ship': 'Ship it',
+      'v.font': 'text sizes', 'v.spacing': 'spacing values', 'v.radius': 'corner sizes', 'v.color': 'colours', 'v.icon': 'icon sets',
+      'p.font': 'text sizes off the style', 'p.spacing': 'spacings off the style', 'p.radius': 'corners off the style', 'p.color': 'colours off the style', 'p.icon': 'icons off the style', 'p.all': 'places off the style',
+      'nn.font': 'Text sizes', 'nn.spacing': 'Spacing', 'nn.radius': 'Corners', 'nn.color': 'Colours', 'nn.icon': 'Icon sets',
+      'hd.days': { one: '{n} day', other: '{n} days' }, 'hd.checks': { one: '{n} check, nothing off the style', other: '{n} checks, nothing off the style' },
+      'hd.clean': 'every check clean', 'hd.launch': 'places off the style, then and now', 'hd.instyle': 'In style', 'hd.onestyle': 'every screen, one style',
+      'tl.empty': 'Nothing here yet. The story starts the first time Picker checks this project.',
+      'ev.style': 'Picker learned your style', 'ev.style.d': { one: '{n} value remembered, from icons to text sizes.', other: '{n} values remembered, from icons to text sizes.' },
+      'ev.left': 'Left as is', 'ev.left.d': { one: '{n} place left as it is, from the report.', other: '{n} places left as they are, from the report.' },
+      'ev.grew': 'Your style grew', 'ev.grew.d': { one: '{n} value added or changed.', other: '{n} values added or changed.' },
+      'ev.unify.planned': 'Icons set to unify', 'ev.unify': 'Unified to your style',
+      'ev.unify.planned.d': { one: '{n} place planned', other: '{n} places planned' }, 'ev.unify.d': { one: '{n} place brought into line', other: '{n} places brought into line' },
+      'ev.kept': ', {n} left on purpose',
+      'ev.found': 'Found and fixed', 'ev.fixed': 'Fixed to your style',
+      'ev.fix.d': { one: '{n} place fixed', other: '{n} places fixed' }, 'ev.fix.after.d': { one: '{n} place fixed right after a check caught it', other: '{n} places fixed right after a check caught them' },
+      'ev.fix.left': '. {n} left', 'ev.fix.noleft': '. Nothing left',
+      'ev.allin': 'All in style', 'ev.auto': 'Checked automatically when the assistant finished.', 'ev.clean': 'Checked, nothing off the style.',
+      'ev.checked': 'Checked', 'ev.off': { one: '{n} place off the style', other: '{n} places off the style' },
+      'ev.undo': 'Put back', 'ev.undo.one': 'One place put back as it was.', 'ev.undo.d': { one: '{n} place put back as it was.', other: '{n} places put back as they were.' },
+      'ev.fold': { one: '{n} automatic check, all clean.', other: '{n} automatic checks, all clean.' },
+      'ms.first': 'First check', 'ms.allin': 'All in style', 'ms.kept': 'Left on purpose', 'ms.checked': 'Checked', 'ms.unified': 'Unified', 'ms.fixafter': 'Fixed after a check', 'ms.fixed': 'Fixed', 'ms.left': 'Left as is',
+      'ms.aria': 'Places off the style went {list}', 'ms.then': ', then ', 'ms.steps': 'Places off the style, step by step', 'ms.time': 'Places off the style, over time',
+      'tl.eb': 'This project, in style', 'tl.lead': '<b>{places} brought into your style</b> over {days}.',
+      'tl.left': ' {n} left', 'tl.allkept': ', all left on purpose', 'tl.none': ' Nothing left off the style.',
+      'tl.f.days': { one: 'day', other: 'days' }, 'tl.f.steps': { one: 'step', other: 'steps' }, 'tl.f.checks': { one: 'check', other: 'checks' }, 'tl.f.values': { one: 'style value', other: 'style values' },
+      'tl.sum': 'What Picker fixed', 'tl.every': 'Every step',
+      'f.all': 'Everything', 'f.fix': 'Fixes', 'f.check': 'Checks', 'f.style': 'Style', 'f.undo': 'Undo',
+      'tl.cmp': 'See before &amp; after', 'tl.more': ' and {n} more',
+      'tl.foot': 'Saved in <code>.picker/timeline.jsonl</code> in this project · every change can be undone from <code>.picker/CHANGES.md</code>',
+    },
+    zh: {
+      'title.report': 'Picker 报告', 'title.tl': '这个项目',
+      'bar.report': '报告', 'bar.project': '这个项目',
+      'saved.lg': '所有改动已保存，每一处都能撤销', 'saved.sm': '已保存', 'saving': '正在保存…', 'notsaved': '没有保存',
+      'err.offline': 'Picker 没有在运行，所以什么都没改。', 'err.stale': '这个页面已过期，请从 Picker 重新打开。',
+      'empty.report': '还没有报告。让你的助手运行一次 Picker。',
+      'kind.font': '字号', 'kind.spacing': '间距', 'kind.radius': '圆角', 'kind.color': '颜色', 'kind.icon': '图标',
+      'kinds.font': '字号', 'kinds.spacing': '间距', 'kinds.radius': '圆角', 'kinds.color': '颜色', 'kinds.icon': '图标',
+      'grp.demo': '演示和示例', 'grp.demo.d': '页面里展示的产品画面。',
+      'grp.status': '状态颜色', 'grp.status.d': '成功、警告和错误的颜色保持不变。',
+      'grp.kept-apart': '另作他用', 'grp.kept-apart.d': '和风格里的颜色接近，但用途不同。',
+      'grp.no-match': '没有相近的值', 'grp.no-match.d': '风格里没有足够接近的值，所以不改。',
+      'grp.yours': '你选了不改', 'grp.yours.d': '这些是你选择保持原样的。',
+      'tool.unify_icons': '图标已统一', 'tool.unify_tokens': '风格已统一', 'tool.fix_style': '已按你的风格修复', 'tool.check_ui': '已按你的风格检查',
+      'n.place': '{n} 处', 'n.change': '{n} 处改动', 'n.file': '{n} 个文件', 'n.value': '{n} 个值',
+      'n.day': '{n} 天', 'n.check': '{n} 次检查', 'n.stylevalue': '{n} 个风格值',
+      'dot': '。', 'line': '第 {n} 行', 'at.line': ' · 第 {n} 行', 'more.n': '，还有 {n} 处',
+      'hero.planned': '<b>计划改 {n} 处。</b>你的助手正在修改，改完后这里会补全。',
+      'hero.inprogress': '进行中',
+      'hero.follow': '<b>{n} 处已符合你的风格。</b>',
+      'hero.notyet': '<b>{n} 处还不符合你的风格。</b>',
+      'hero.all': '<b>全部符合你的风格。</b>',
+      'hero.kept': '{n} 处特意保留。',
+      'hero.look': '{n} 处值得看一眼。',
+      'hero.leftmix': '还剩 {n} 处，是特意保留或值得看一眼的。',
+      'hero.leftlook': '还剩 {n} 处，值得看一眼。',
+      'hero.none': '没有不合风格的地方了。',
+      'kinds.ba': '不合风格的地方，改前和改后', 'kinds.by': '按类型', 'allgood': '没有要改的。',
+      'why.moved': '检查后代码变了', 'why.moved.d': 'Picker 看过之后代码又改了。再检查一次，它们会出现在这里。',
+      'why.no-suggestion': '风格里没有对应的值', 'why.no-suggestion.d': '风格里没有足够接近的值。可以不改，或者自己改。',
+      'why.read-only': '文件写不进去', 'why.read-only.d': '文件是只读的，或者被别的程序占用。',
+      'why.ask-assistant': '图标由你的助手来换', 'why.ask-assistant.d': '换图标还要改引用，所以交给你的助手。',
+      'why.error': '出了点问题', 'why.error.d': '这些地方都没有改。',
+      'nd.fail': '{n} 处没有改', 'nd.eye': '{n} 处需要你看一眼',
+      'nd.say': '复制给助手的话',
+      'rs.fixed': '<b>已修复 {n} 处{files}。</b>', 'rs.infiles': '，涉及 {n} 个文件',
+      'rs.cant': '{n} 处改不了，原因见下方。', 'rs.left': '{n} 处特意保持原样。',
+      'rs.none': '文件保持原样，原因见下方。',
+      'rs.say.none': '什么都没改。', 'rs.say.all': '风格统一了。', 'rs.say.almost': '差一点就统一了。',
+      'rs.eb.none': '没有修复', 'rs.eb': '刚刚',
+      'share.this': '分享', 'share.result': '分享结果', 'share': '分享',
+      'undo.all': '全部撤销', 'undoing': '正在撤销…', 'undone.say': '已撤销。', 'undone.lead': '<b>文件已恢复原样。</b>',
+      'see.project': '看整个项目 →',
+      'scr.title': '你的画面', 'scr.after': '{name}，改后', 'scr.before': '{name}，改前', 'before': '改前', 'after': '改后',
+      'tab.unified': '已统一', 'tab.planned': '计划中', 'tab.kept': '特意保留', 'tab.review': '值得看一眼', 'tab.none': '{name} · 无',
+      'details': '详情', 'code': '代码', 'undo.this': '撤销这处改动', 'undo.now': '立即生效。',
+      'leave': '不改', 'fix': '修复', 'undo': '撤销', 'notinstyle': '不在你的风格里',
+      'cap': '只显示前 {n} 处。全部改动记在 <code>.picker/CHANGES.md</code>。',
+      'kept.none': '没有特意保留的。', 'show': '显示', 'all': '全部',
+      'empty.fixed': '没有需要改的。', 'empty.review': '没有要看的。',
+      'lede.kept': '这些特意保持原样。', 'lede.free': '这些地方还不符合你的风格。',
+      'lede.review': 'Picker 对这些拿不准，改之前请你看一眼。',
+      'foot.changes': '每处改动都记在 <code>.picker/CHANGES.md</code>，随时可以撤销 · ',
+      'foot.style': '你的风格保存在 <code>.picker/STYLE.md</code>',
+      'fb.pro': 'Picker 可以帮你修复 {n} 处。', 'fb.pro.sub': 'Pro 会直接改你的代码，每处改动都先给你看。',
+      'fb.ready': '要修复这 {n} 处吗？', 'fb.files': '会改动 {n} 个文件，每一处都能撤销。',
+      'fb.copy': '复制这句话，粘贴给你的助手：「{say}」',
+      'fb.withpro': '用 Pro 修复', 'fb.these': '修复这些',
+      'fb.fixn': '修复 {n} 处', 'fb.fixnum': '修复 {n} 处',
+      'fb.ask': '修复 {n} 处？', 'fb.ask.rest': '修复剩下的 {n} 处？',
+      'fb.confirm': '修复 {files}里的 {n} 处？', 'fb.confirm.rest': '修复 {files}里剩下的 {n} 处？',
+      'fb.kept': '你选了不改的 {n} 处保持原样。',
+      'fb.listed': '修复后每一处都会列出来，都能撤销。',
+      'fb.fixed': '已修复 {n} 处。',
+      'notnow': '先不', 'fixthem': '修复', 'fixing': '正在修复…',
+      'pro.need': '修复需要 Pro。', 'pro.need.sub': '检查一直免费。Pro 帮你修复，每处改动都能撤销。', 'pro.see': '了解 Pro', 'pro.link': '修复需要 Pro →',
+      'offl': '要用这个页面上的按钮，请在项目文件夹里运行 <code>{cmd}</code>。',
+      'copy': '复制', 'copied': '已复制', 'selectcopy': '请选中后复制',
+      'st.undone': '↺ 已撤销', 'st.left': '保持原样', 'st.fixed': '已修复', 'st.fixedto': '已改为 {to}',
+      'g.done': '已处理', 'g.left': '不改', 'g.fixed': '已修复', 'g.count': '{lab} {n} 处', 'g.of': '{lab} {n}/{m} 处',
+      'say.copied': '已复制，粘贴给你的助手。', 'say.say': '对助手说：{say}',
+      'nosug': '风格里没有对应的值。可以不改，或者自己改。',
+      'sh.close': '关闭', 'sh.preview': '分享卡预览', 'sh.title.tl': '分享这个项目',
+      'sh.size': '尺寸', 'sh.p45': '竖版 · 4:5',
+      'sh.addba': '加上你的改前和改后', 'sh.addba.sub': '用你自己的画面，这张卡才是你的。默认关闭，打开才会加。',
+      'sh.addone': '加一张画面', 'sh.addone.sub': '你自己的画面，Picker 处理之后的样子。默认关闭。',
+      'sh.fine': '默认只有数字，没有代码。图片在这台电脑上生成，不会上传。',
+      'sh.fine.tl': '默认只有数字，没有文件名、数值和代码。在这台电脑上生成，不会上传。',
+      'sh.save': '保存图片', 'sh.copy': '复制图片', 'sh.post': '发到', 'sh.more': '更多',
+      'sh.tip': '会打开发帖页面，图片已复制，直接粘贴。',
+      'sh.tip.ok': '图片已复制，粘贴到帖子里。', 'sh.tip.no': '先保存图片，再添加到帖子里。',
+      'sh.badge': 'README 徽章', 'sh.light': '浅色', 'sh.dark': '深色', 'sh.savesvg': '保存 SVG',
+      'sh.how.md': '把 SVG 存到项目里的 {file}，再把这段贴进 README.md。',
+      'sh.how.svg': '存成 {file}，或者贴到支持 SVG 的地方。',
+      'sh.selecttext': '请选中文字后复制', 'sh.rclick.save': '右键点图片保存', 'sh.rclick.copy': '右键点图片复制',
+      'post.nums': '我的项目里不合风格的地方：{nums}。Kept in style by Picker', 'post.plain': '我的项目，Kept in style by Picker',
+      'po.eb': '我的项目', 'po.cap': '处不合风格', 'po.alt': '处已统一到风格', 'po.alt.tl': '处已统一到你的风格',
+      'mom.first': '第一次统一', 'mom.launch': '上线日，风格统一', 'mom.streak': '连续 {n} 天风格统一',
+      'card.ship': '发布',
+      'v.font': '种字号', 'v.spacing': '种间距', 'v.radius': '种圆角', 'v.color': '种颜色', 'v.icon': '套图标',
+      'p.font': '处字号不合风格', 'p.spacing': '处间距不合风格', 'p.radius': '处圆角不合风格', 'p.color': '处颜色不合风格', 'p.icon': '处图标不合风格', 'p.all': '处不合风格',
+      'nn.font': '字号', 'nn.spacing': '间距', 'nn.radius': '圆角', 'nn.color': '颜色', 'nn.icon': '图标库',
+      'hd.days': '{n} 天', 'hd.checks': '{n} 次检查，全都合风格',
+      'hd.clean': '每次检查都没问题', 'hd.launch': '处不合风格，之前和现在', 'hd.instyle': '风格统一', 'hd.onestyle': '每个画面，同一种风格',
+      'tl.empty': '这里还没有内容。Picker 第一次检查这个项目时，故事就开始了。',
+      'ev.style': 'Picker 记住了你的风格', 'ev.style.d': '记住了 {n} 个值，从图标到字号。',
+      'ev.left': '保持原样', 'ev.left.d': '在报告里选了 {n} 处保持原样。',
+      'ev.grew': '你的风格更完整了', 'ev.grew.d': '新增或修改了 {n} 个值。',
+      'ev.unify.planned': '图标准备统一', 'ev.unify': '已统一到你的风格',
+      'ev.unify.planned.d': '计划统一 {n} 处', 'ev.unify.d': '{n} 处已统一',
+      'ev.kept': '，{n} 处特意保留',
+      'ev.found': '发现并修复', 'ev.fixed': '已按你的风格修复',
+      'ev.fix.d': '修复了 {n} 处', 'ev.fix.after.d': '检查发现后立即修复了 {n} 处',
+      'ev.fix.left': '，还剩 {n} 处', 'ev.fix.noleft': '，一处不剩',
+      'ev.allin': '全部合风格', 'ev.auto': '助手做完后自动检查过了。', 'ev.clean': '检查过了，没有不合风格的地方。',
+      'ev.checked': '已检查', 'ev.off': '{n} 处不合风格',
+      'ev.undo': '已恢复', 'ev.undo.one': '一处已恢复原样。', 'ev.undo.d': '{n} 处已恢复原样。',
+      'ev.fold': '{n} 次自动检查，都没问题。',
+      'ms.first': '第一次检查', 'ms.allin': '全部合风格', 'ms.kept': '特意保留', 'ms.checked': '已检查', 'ms.unified': '已统一', 'ms.fixafter': '检查后修复', 'ms.fixed': '已修复', 'ms.left': '保持原样',
+      'ms.aria': '不合风格的地方：{list}', 'ms.then': ' → ', 'ms.steps': '不合风格的地方，每一步', 'ms.time': '不合风格的地方，随时间变化',
+      'tl.eb': '这个项目的风格历程', 'tl.lead': '<b>{days}内，{places}已统一到你的风格。</b>',
+      'tl.left': '还剩 {n} 处', 'tl.allkept': '，都是特意保留的', 'tl.none': '没有不合风格的地方了。',
+      'tl.f.days': '天', 'tl.f.steps': '步', 'tl.f.checks': '次检查', 'tl.f.values': '个风格值',
+      'tl.sum': 'Picker 修复了什么', 'tl.every': '每一步',
+      'f.all': '全部', 'f.fix': '修复', 'f.check': '检查', 'f.style': '风格', 'f.undo': '撤销',
+      'tl.cmp': '看改前和改后', 'tl.more': '，还有 {n} 个',
+      'tl.foot': '保存在这个项目的 <code>.picker/timeline.jsonl</code> · 每处改动都能从 <code>.picker/CHANGES.md</code> 撤销',
+    },
+  };
+  // language: the data's lang (from the conversation, then the system), then the browser, then English
+  const pickLang = (...vs) => { for (const v of vs) { const b = String(v || '').toLowerCase().split(/[-_]/)[0]; if (b && I18N[b]) return b; } return 'en'; };
+  const LANG = pickLang(DATA_LANG, window.PICKER_LIVE && window.PICKER_LIVE.lang, navigator.language);
+  const LOC = LANG === 'zh' ? 'zh-CN' : LANG, PR = new Intl.PluralRules(LOC);
+  const nf = (v) => Number(v || 0).toLocaleString(LOC);
+  const t = (k, v = {}) => { let s = (I18N[LANG] || {})[k] ?? I18N.en[k] ?? k; if (typeof s === 'object') s = s[PR.select(Number(v.n) || 0)] ?? s.other;
+    return String(s).replace(/\{(\w+)\}/g, (m, x) => x in v ? (typeof v[x] === 'number' ? nf(v[x]) : String(v[x])) : m); };
+  const BRAND = 'Kept in style by Picker';
+  // Chinese on a canvas: their fonts first for Latin, then the system's Chinese fonts, then the generic family
+  const CJK = '"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei"';
+  const cjk = (fam) => LANG !== 'zh' ? fam : /,\s*(sans-serif|serif|system-ui)\s*$/.test(fam) ? fam.replace(/,\s*(sans-serif|serif|system-ui)\s*$/, `,${CJK},$1`) : `${fam},${CJK},sans-serif`;
+  document.documentElement.lang = LOC;
   const NPX = 'npx -y @lineandstone/icons-mcp report';
   const STAR = '<svg class="star" viewBox="194.5 252.6 100 100" aria-hidden="true"><path fill="currentColor" d="M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881Z"/></svg>';
   const MARK = "<svg width=\"317\" height=\"375\" viewBox=\"0 0 317 375\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:c2pa=\"http://c2pa.org/manifest\">\n<path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"#D9A637\"/>\n<path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B23A2B\"/>\n<mask id=\"mask0_16_3\" style=\"mask-type:luminance\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"248\" height=\"362\">\n<path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"white\"/>\n</mask>\n<g mask=\"url(#mask0_16_3)\">\n<path d=\"M174.751 233C210.751 229 274.751 231 314.751 231.4C317.151 269 316.351 333 314.751 373C274.751 375.4 210.751 374.6 173.151 373C171.551 333 172.351 269 174.751 233Z\" fill=\"#B6452C\"/>\n</g>\n<path d=\"M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881ZM243.361 274.076L242.591 275.564L232.145 288.996L231.335 289.805L218.011 300.145L216.589 300.893L210.38 302.869L216.225 304.986L217.418 305.631L230.209 315.224L231.021 316.006L241.999 329.544L242.792 330.992L244.714 336.794L246.455 331.783L247.058 330.617L257.504 316.014L258.489 315.007L272.026 304.881L273.356 304.191L278.353 302.564L272.594 300.666L271.176 299.901L257.746 289.241L256.934 288.408L247.447 275.83L246.769 274.553L244.883 269.049L243.361 274.076Z\" fill=\"#F6EFE3\"/>\n<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphOGZlMjE5MS0wMmM3LTRiMGQtYjkxMS1lZTM3Y2E1ODkzN2QAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKzT3fWwLRn/M3ljIaA8CHEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyODMyZmM3ZC02NmI3LTQ2NjktOGNhMC1mNDg0MTRjOTU3YjVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoNUg76ix82gGS2Jq/dYWPLgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggr3COAh1i0PQ95aplqVHOCgoLonVkjSjEJ+bRypZWQdekZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaO+VNrfylbkV2kNKChSxf04AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIGdNDzreOFtanjxk0cn/CBshDNZYFCzSRRSkZ+sYwaDJZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQgLZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE4ZmUyMTkxLTAyYzctNGIwZC1iOTExLWVlMzdjYTU4OTM3ZC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE0NWYyOWEwLTBkMzktNDkyNy04NDc3LTkwZmQzMzg5MTIyY3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCvcI4CHWLQ9D3lqmWpUc4KCguidWSNKMQn5tHKllZB16JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggfqkagO1BCdzhtyZaRWVuu2j9s8oIV0N6cF8BT7HcKAaiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg6NC2i1Rq3ek/bDrCMW+3iBFWeMn2Wueb1guGqvlcHMN0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQLSSHDa5JBrYPuG3Mn4gYSmu+cHOYzkVCIsLzdEaj69K6pdoZctNeaUsCnimNSXtGUYWsOT42sxl9HD/Wf4/WTc=</c2pa:manifest></metadata></svg>";
   const MARK24 = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" xmlns:c2pa=\"http://c2pa.org/manifest\"><defs><clipPath id=\"c\"><path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" transform=\"translate(1.2503 0.0000) scale(0.039292)\"/></clipPath></defs><path d=\"M114.551 0.199999C179.151 -3.2 226.751 37.6 240.351 109C253.951 180.4 250.551 279 216.551 330C189.351 367.4 80.5506 370.8 38.0506 341.9C2.35062 316.4 -4.44938 228 2.35062 156.6C9.15062 68.2 53.3506 3.6 114.551 0.199999Z\" fill=\"#D9A637\" transform=\"translate(1.2503 0.0000) scale(0.039292)\"/><path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B23A2B\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/><g clip-path=\"url(#c)\"><path d=\"M174.983 233.053C210.983 229.053 274.983 231.053 314.983 231.453C317.383 269.053 316.583 333.053 314.983 373.053C274.983 375.453 210.983 374.653 173.383 373.053C171.783 333.053 172.583 269.053 174.983 233.053Z\" fill=\"#B6452C\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/></g><path d=\"M255.224 270.881L263.918 282.408L276.247 292.193L294.551 298.227L294.534 306.96L276.923 312.693L264.563 321.94L254.918 335.425L248.954 352.6L240.252 352.538L234.333 334.68L224.241 322.234L212.452 313.393L194.551 306.911L194.721 298.213L213.022 292.383L225.245 282.898L234.814 270.595L240.216 252.757L248.96 252.6L255.224 270.881ZM243.361 274.076L242.591 275.564L232.145 288.996L231.335 289.805L218.011 300.145L216.589 300.893L210.38 302.869L216.225 304.986L217.418 305.631L230.209 315.224L231.021 316.006L241.999 329.544L242.792 330.992L244.714 336.794L246.455 331.783L247.058 330.617L257.504 316.014L258.489 315.007L272.026 304.881L273.356 304.191L278.353 302.564L272.594 300.666L271.176 299.901L257.746 289.241L256.934 288.408L247.447 275.83L246.769 274.553L244.883 269.049L243.361 274.076Z\" fill=\"#F6EFE3\" transform=\"translate(8 9) scale(0.103022 0.102459) translate(-171.783 -229.053)\"/><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmNTIwOTFiZi1kZGQzLTQzMDItOGUwZC02ZTI5N2YzMzY0MmMAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaLD298BnM4Iwn45K3O/OOFkAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDozZWNkZDNmZC05OGQxLTQzMWEtODliMi1iYTNjZjFmNzBhN2JscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNolroLukBYAyOSWM469f9WiwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggx6fy2vQp7fEwxO22KgMn3a54ba1O+zmRDySvVGzg4XykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaK5VEK2J/Rg9TaPhftr6RwsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYINw3RcACfSTD5EuKgmd4gt3bebdEFT/+cHskplet+AsjZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQkbZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmY1MjA5MWJmLWRkZDMtNDMwMi04ZTBkLTZlMjk3ZjMzNjQyYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjg2NTMzNDYyLTkxOWItNDZlNC1hNjRlLTUzNTE4OGYzZjdhZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDHp/La9Cnt8TDE7bYqAyfdrnhtrU77OZEPJK9UbODhfKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgghx1fOLhxs4zcKCT2FSHPg2Wr9q8XDRqWbODSPdYoBbWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggRx7UGEOWAbTJ4KjopaGjeSUdj85ewjzrOGSKsV/N7qh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBR/HfR21aNTT1jrCNgOUUan/bq0P0ZmDMBYOWk7jbuRSFtTMdnBvaAbVIos3qZWCk+f8jD2Lemijgq49UoZ4Yg=</c2pa:manifest></metadata></svg>";
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const bar = (right) => `<header class="bar"><div class="wrap"><div class="brand">${STAR}Picker<small>Report</small></div>${LIVE ? `<p class="saved" role="status" aria-live="polite"><i></i><span class="lg">All changes saved · every one can be undone</span><span class="sm">Saved</span></p>` : ''}<span class="sp"></span>${right || ''}</div></header>`;
-  if (!d) { app.innerHTML = bar() + `<main class="wrap"><div class="empty">${STAR}No report yet. Ask your assistant to run Picker.</div></main>`; return; }
+  const bar = (right) => `<header class="bar"><div class="wrap"><div class="brand">${STAR}Picker<small>${t('bar.report')}</small></div>${LIVE ? `<p class="saved" role="status" aria-live="polite"><i></i><span class="lg">${t('saved.lg')}</span><span class="sm">${t('saved.sm')}</span></p>` : ''}<span class="sp"></span>${right || ''}</div></header>`;
+  if (!d) { app.innerHTML = bar() + `<main class="wrap"><div class="empty">${STAR}${t('empty.report')}</div></main>`; return; }
 
-  const KIND = { font: 'Text size', spacing: 'Spacing', radius: 'Corner', color: 'Colour', icon: 'Icon' };
+  const KIND = { font: t('kind.font'), spacing: t('kind.spacing'), radius: t('kind.radius'), color: t('kind.color'), icon: t('kind.icon') };
   const KINDS = ['font', 'spacing', 'radius', 'color', 'icon'];
-  const GROUP = { demo: ['Demos and examples', 'Product screens shown inside your pages.'], status: ['Status colours', 'Success, warning and error stay as they are.'], 'kept-apart': ['Set apart', 'Close to a style colour, but used for something else.'], 'no-match': ['No close match', 'Nothing in your style is near enough, so it stays.'], yours: ['Left by you', 'You chose to leave these as they are.'] };
-  const TOOL = { unify_icons: 'Icons unified', unify_tokens: 'Style unified', fix_style: 'Fixed to your style', check_ui: 'Checked against your style' };
+  const GROUP = Object.fromEntries(['demo', 'status', 'kept-apart', 'no-match', 'yours'].map((g) => [g, [t('grp.' + g), t('grp.' + g + '.d')]]));
+  const TOOL = Object.fromEntries(['unify_icons', 'unify_tokens', 'fix_style', 'check_ui'].map((k) => [k, t('tool.' + k)]));
   const fixed = d.fixed || [], kept = d.kept || [], review = d.review || [], screens = d.screens || [];
   const C = Object.assign({ fixed: fixed.length, kept: kept.length, review: review.length }, d.counts || {});
   const keptPlaces = kept.reduce((n, k) => n + (k.places || 1), 0);
   const isCol = (v) => /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i.test(String(v || '').trim());
   const sw = (v) => isCol(v) ? `<i class="sw" style="background:${esc(v)}"></i>` : '';
   const val = (v, cls) => `<span class="v ${cls}">${sw(v)}${esc(v)}</span>`;
-  const plural = (n, w) => `${n.toLocaleString('en')} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n, w) => t('n.' + w, { n });
   const at = new Date(d.at);
-  const when = isNaN(at) ? '' : at.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = isNaN(at) ? '' : at.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   // hero
-  let eyebrow = TOOL[d.tool] || 'Picker report', big, lead, note = '';
+  let eyebrow = TOOL[d.tool] || t('title.report'), big, lead, note = '';
   const main = fixed.length ? fixed : review;
-  if (!d.applied && fixed.length) { big = C.fixed; lead = `<b>${plural(C.fixed, 'change')} planned.</b> Your assistant is making them now. This page fills in when it’s done.`; note = '<p class="note"><i></i>In progress</p>'; }
-  else if (C.fixed) { big = C.fixed; lead = `<b>${plural(C.fixed, 'place')} now ${C.fixed === 1 ? 'follows' : 'follow'} your style.</b>` + (keptPlaces ? ` ${plural(keptPlaces, 'place')} left on purpose.` : '') + (C.review ? ` ${C.review} worth a look.` : ''); }
-  else if (C.review) { big = C.review; lead = `<b>${plural(C.review, 'place')} ${C.review === 1 ? 'doesn’t' : 'don’t'} follow your style yet.</b>` + (keptPlaces ? ` ${plural(keptPlaces, 'place')} left on purpose.` : ''); }
-  else { big = 0; lead = `<b>Everything follows your style.</b>` + (keptPlaces ? ` ${plural(keptPlaces, 'place')} left on purpose.` : ''); }
+  if (!d.applied && fixed.length) { big = C.fixed; lead = t('hero.planned', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.inprogress')}</p>`; }
+  else if (C.fixed) { big = C.fixed; lead = t('hero.follow', { n: C.fixed }) + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : '') + (C.review ? t('hero.look', { n: C.review }) : ''); }
+  else if (C.review) { big = C.review; lead = t('hero.notyet', { n: C.review }) + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : ''); }
+  else { big = 0; lead = t('hero.all') + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : ''); }
   const T = d.totals && d.totals.before ? d.totals : null;
   const sum = (o) => Object.values(o || {}).reduce((n, v) => n + v, 0);
   let bigHtml = null;
-  if (T && d.applied && sum(T.before) > sum(T.after)) { const tb = sum(T.before), ta = sum(T.after); bigHtml = `<s>${tb.toLocaleString('en')}</s><span class="to">→</span>${ta.toLocaleString('en')}${STAR}`;
-    lead = `<b>${plural(tb - ta, 'place')} now ${tb - ta === 1 ? 'follows' : 'follow'} your style.</b>` + (ta ? ` ${plural(ta, 'place')} left` + (keptPlaces ? ', left on purpose or worth a look.' : ', worth a look.') : ' Nothing left off the style.'); }
+  if (T && d.applied && sum(T.before) > sum(T.after)) { const tb = sum(T.before), ta = sum(T.after); bigHtml = `<s>${nf(tb)}</s><span class="to">→</span>${nf(ta)}${STAR}`;
+    lead = t('hero.follow', { n: tb - ta }) + (ta ? t(keptPlaces ? 'hero.leftmix' : 'hero.leftlook', { n: ta }) : t('hero.none')); }
   const byKind = {}; for (const x of main) byKind[x.kind] = (byKind[x.kind] || 0) + 1;
   const maxK = Math.max(1, ...Object.values(byKind));
-  const kindsT = T ? (() => { const ks = KINDS.filter((k) => T.before[k] || T.after[k]); const mx = Math.max(1, ...ks.map((k) => T.before[k] || 0)); return ks.length ? `<ul class="kinds" aria-label="Off the style, before and after">${ks.map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b class="bf" data-w="${((T.before[k] || 0) / mx) * 100}"></b><b class="af2" data-w="${((T.after[k] || 0) / mx) * 100}"></b></span><span class="n"><small>${T.before[k] || 0} →</small>${T.after[k] || 0}</span></li>`).join('')}</ul>` : null; })() : null;
+  const kindsT = T ? (() => { const ks = KINDS.filter((k) => T.before[k] || T.after[k]); const mx = Math.max(1, ...ks.map((k) => T.before[k] || 0)); return ks.length ? `<ul class="kinds" aria-label="${t('kinds.ba')}">${ks.map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b class="bf" data-w="${((T.before[k] || 0) / mx) * 100}"></b><b class="af2" data-w="${((T.after[k] || 0) / mx) * 100}"></b></span><span class="n"><small>${nf(T.before[k])} →</small>${nf(T.after[k])}</span></li>`).join('')}</ul>` : null; })() : null;
   const kinds = kindsT || (Object.keys(byKind).length
-    ? `<ul class="kinds" aria-label="By kind">${KINDS.filter((k) => byKind[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${(byKind[k] / maxK) * 100}"></b></span><span class="n">${byKind[k]}</span></li>`).join('')}</ul>`
-    : `<p class="allgood">${STAR}Nothing to change.</p>`);
+    ? `<ul class="kinds" aria-label="${t('kinds.by')}">${KINDS.filter((k) => byKind[k]).map((k) => `<li class="k-${k}"><span>${KIND[k]}</span><span class="t"><b data-w="${(byKind[k] / maxK) * 100}"></b></span><span class="n">${nf(byKind[k])}</span></li>`).join('')}</ul>`
+    : `<p class="allgood">${STAR}${t('allgood')}</p>`);
   const RS = d.result || null;
   const SB = T ? sum(T.before) : (C.fixed || 0), SA = T ? sum(T.after) : 0;
   const canShare = d.applied && (SB - SA) >= 5 && SA <= SB / 2;
   const canShareNow = RS && RS.fixed && (d.moment ? true : canShare);
-  const WHY = { moved: ['Changed since the check', 'The code moved after Picker looked. Run a check again and they will show up here.'], 'no-suggestion': ['No value in your style', 'Nothing in your style is close enough. Leave them, or change them yourself.'], 'read-only': ['Couldn’t write the file', 'The file is read-only or locked by another program.'], 'ask-assistant': ['Icons go through your assistant', 'Swapping an icon also changes imports, so your assistant does it.'], error: ['Something went wrong', 'Nothing was changed in these places.'] };
+  const WHY = Object.fromEntries(['moved', 'no-suggestion', 'read-only', 'ask-assistant', 'error'].map((r) => [r, [t('why.' + r), t('why.' + r + '.d')]]));
   const notDone = (all) => { if (!all || !all.length) return ''; const eye = all.filter((x) => x.reason === 'no-suggestion'), fl = all.filter((x) => x.reason !== 'no-suggestion');
-    return box(fl, `${plural(fl.length, 'place')} ${fl.length === 1 ? 'wasn’t' : 'weren’t'} changed`) + box(eye, `${plural(eye.length, 'place')} ${eye.length === 1 ? 'needs' : 'need'} your eye`, true); };
+    return box(fl, t('nd.fail', { n: fl.length })) + box(eye, t('nd.eye', { n: eye.length }), true); };
   const box = (fl, title, quiet) => { if (!fl.length) return ''; const g = {}; for (const x of fl) (g[x.reason] = g[x.reason] || []).push(x);
-    return `<section class="notdone${quiet ? ' quiet' : ''}"><h2>${title}</h2>${Object.entries(g).map(([r, xs]) => { const [t, why] = WHY[r] || WHY.error; const say = xs.find((x) => x.say);
-      return `<div class="why"><p><b>${t}</b> <span>${plural(xs.length, 'place')}</span></p><p class="w">${esc(xs[0].summary || why)}</p><p class="at">${xs.slice(0, 4).map((x) => `<code>${esc(x.file.split('/').pop())}${x.line ? ':' + x.line : ''}</code>`).join(' ')}${xs.length > 4 ? ` and ${xs.length - 4} more` : ''}</p>${say ? `<button type="button" class="say" data-say="${esc(say.say)}">Copy the line for your assistant</button>` : ''}</div>`; }).join('')}</section>`; };
+    return `<section class="notdone${quiet ? ' quiet' : ''}"><h2>${title}</h2>${Object.entries(g).map(([r, xs]) => { const [tt, why] = WHY[r] || WHY.error; const say = xs.find((x) => x.say);
+      return `<div class="why"><p><b>${tt}</b> <span>${plural(xs.length, 'place')}</span></p><p class="w">${esc(xs[0].summary || why)}</p><p class="at">${xs.slice(0, 4).map((x) => `<code>${esc(x.file.split('/').pop())}${x.line ? ':' + x.line : ''}</code>`).join(' ')}${xs.length > 4 ? t('more.n', { n: xs.length - 4 }) : ''}</p>${say ? `<button type="button" class="say" data-say="${esc(say.say)}">${t('nd.say')}</button>` : ''}</div>`; }).join('')}</section>`; };
   const resultHero = () => { const n = RS.fixed || 0, all = n > 0 && (RS.to || 0) === 0, none = n === 0, left = RS.left_as_is || 0;
-    const files = RS.files ? ` in ${plural(RS.files, 'file')}` : '';
-    const big = none ? `${Number(RS.from || 0).toLocaleString('en')}` : `<s>${Number(RS.from).toLocaleString('en')}</s><span class="to">→</span><span class="nw">${Number(RS.to || 0).toLocaleString('en')}</span>${all ? STAR : ''}`;
-    const say = none ? 'Nothing was changed.' : all ? 'In style.' : 'Almost in style.';
-    const lead = none ? `Your files are as they were. See why below.` : `<b>${plural(n, 'place')} fixed${files}.</b>` + (RS.to ? ` ${plural(RS.to, 'place')} couldn’t be changed, see why below.` : '') + (left ? ` ${plural(left, 'place')} left as is, on purpose.` : '');
-    return `<section class="done-hero${all ? ' all' : ''}${none ? ' none' : ''}"><p class="eb">${none ? 'Not fixed' : 'Just now'}</p><h1 class="big">${big}</h1><p class="instyle">${say}</p><p class="lead">${lead}</p>
-      <div class="dacts">${canShareNow ? '<button type="button" class="share big-share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share this</span></button>' : ''}${!none && RS.undo_id ? '<button type="button" class="lnk" id="undoAll">Undo all</button>' : ''}${d.timeline ? `<a class="lnk" href="${esc(d.timeline)}">See the whole project →</a>` : ''}</div></section>${notDone(RS.failed)}`; };
-  const hero = RS ? resultHero() : `<section class="hero"><div><p class="eb">${esc(eyebrow)}</p><h1 class="big">${bigHtml || big.toLocaleString('en') + (big === 0 || (C.fixed && d.applied) ? STAR : '')}</h1><p class="lead">${lead}</p>${note}</div>${kinds}</section>`;
+    const files = RS.files ? t('rs.infiles', { n: RS.files }) : '';
+    const big = none ? nf(RS.from) : `<s>${nf(RS.from)}</s><span class="to">→</span><span class="nw">${nf(RS.to)}</span>${all ? STAR : ''}`;
+    const say = none ? t('rs.say.none') : all ? t('rs.say.all') : t('rs.say.almost');
+    const lead = none ? t('rs.none') : t('rs.fixed', { n, files }) + (RS.to ? t('rs.cant', { n: RS.to }) : '') + (left ? t('rs.left', { n: left }) : '');
+    return `<section class="done-hero${all ? ' all' : ''}${none ? ' none' : ''}"><p class="eb">${none ? t('rs.eb.none') : t('rs.eb')}</p><h1 class="big">${big}</h1><p class="instyle">${say}</p><p class="lead">${lead}</p>
+      <div class="dacts">${canShareNow ? '<button type="button" class="share big-share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>' + t('share.this') + '</span></button>' : ''}${!none && RS.undo_id ? `<button type="button" class="lnk" id="undoAll">${t('undo.all')}</button>` : ''}${d.timeline ? `<a class="lnk" href="${esc(d.timeline)}">${t('see.project')}</a>` : ''}</div></section>${notDone(RS.failed)}`; };
+  const hero = RS ? resultHero() : `<section class="hero"><div><p class="eb">${esc(eyebrow)}</p><h1 class="big">${bigHtml || nf(big) + (big === 0 || (C.fixed && d.applied) ? STAR : '')}</h1><p class="lead">${lead}</p>${note}</div>${kinds}</section>`;
 
   // screens (user's own, side by side)
-  const scr = screens.length ? `<section class="screens" aria-label="Your screens"><div class="sbar"><h2>Your screens</h2><div class="pills" role="tablist">${screens.map((s, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-i="${i}">${esc(s.name)}</button>`).join('')}</div></div>
-    <div class="frame"><div class="cmp" id="cmp" style="--ar:${screens[0].w || 1280}/${screens[0].h || 900}"><img class="af" id="sa" src="${esc(screens[0].after)}" alt="${esc(screens[0].name)}, after"><img class="bf" id="sb" src="${esc(screens[0].before)}" alt="${esc(screens[0].name)}, before"><div class="mks" id="mks"></div><span class="tg b">Before</span><span class="tg a">After</span><span class="hd"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></b></span></div></div><ol class="mlist" id="mlist"></ol></section>` : '';
+  const scr = screens.length ? `<section class="screens" aria-label="${t('scr.title')}"><div class="sbar"><h2>${t('scr.title')}</h2><div class="pills" role="tablist">${screens.map((s, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-i="${i}">${esc(s.name)}</button>`).join('')}</div></div>
+    <div class="frame"><div class="cmp" id="cmp" style="--ar:${screens[0].w || 1280}/${screens[0].h || 900}"><img class="af" id="sa" src="${esc(screens[0].after)}" alt="${esc(t('scr.after', { name: screens[0].name }))}"><img class="bf" id="sb" src="${esc(screens[0].before)}" alt="${esc(t('scr.before', { name: screens[0].name }))}"><div class="mks" id="mks"></div><span class="tg b">${t('before')}</span><span class="tg a">${t('after')}</span><span class="hd"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/></svg></b></span></div></div><ol class="mlist" id="mlist"></ol></section>` : '';
 
   // lists
-  const tabs = [['fixed', d.applied ? 'Unified' : 'Planned', C.fixed], ['kept', 'Left on purpose', keptPlaces], ['review', 'Worth a look', C.review]].filter((t, i) => i === 1 || t[2] || (i === 0 && !C.review) || (i === 2 && !C.fixed));
+  const tabs = [['fixed', d.applied ? t('tab.unified') : t('tab.planned'), C.fixed], ['kept', t('tab.kept'), keptPlaces], ['review', t('tab.review'), C.review]].filter((t, i) => i === 1 || t[2] || (i === 0 && !C.review) || (i === 2 && !C.fixed));
   const first = (['fixed', 'review', 'kept'].map((id) => tabs.find((t) => t[0] === id && t[2])).find(Boolean) || tabs[0])[0];
   const fileGroups = (list) => { const m = new Map(); for (const x of list) { if (!m.has(x.file)) m.set(x.file, []); m.get(x.file).push(x); } return [...m]; };
   const mk = (code, a, b) => { let s = esc(code); for (const v of [a, b]) if (v) { const e = esc(v); const i = s.indexOf(e); if (i > -1) { s = s.slice(0, i) + '<mark>' + e + '</mark>' + s.slice(i + e.length); break; } } return s; };
-  const fixRow = (c) => `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? 'line ' + c.line : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? 'Details' : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">Undo this change</button><span>Takes effect right away.</span></p>` : ''}</div>` : ''}</li>`;
+  const fixRow = (c) => `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? t('line', { n: String(c.line) }) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? t('details') : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">${t('undo.this')}</button><span>${t('undo.now')}</span></p>` : ''}</div>` : ''}</li>`;
   const PRO = d.plan === 'pro' || d.plan === 'team';
-  const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}"><button type="button" data-a="keep">Leave</button>${c.suggest ? `<button type="button" class="pri" data-a="change">Fix</button>` : '<span class="ph"></span>'}</div>`;
-  const revRow = (c, wf) => `<li class="row has-ra k-${esc(c.kind)}${wf ? ' wf' : ''}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${wf ? `<b>${esc(c.file.split('/').pop())}</b> ` : ''}${c.line ? (wf ? '' : 'line ') + c.line : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : '<span class="k">not in your style</span>'}</span><span class="more">${c.code ? 'Code' : ''}</span></button>${raHtml(c)}${c.code ? `<div class="code"><pre class="c">${mk(c.code, c.value)}</pre></div>` : ''}</li>`;
+  const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}"><button type="button" data-a="keep">${t('leave')}</button>${c.suggest ? `<button type="button" class="pri" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}</div>`;
+  const revRow = (c, wf) => `<li class="row has-ra k-${esc(c.kind)}${wf ? ' wf' : ''}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${wf ? `<b>${esc(c.file.split('/').pop())}</b> ` : ''}${c.line ? (wf ? String(c.line) : t('line', { n: String(c.line) })) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : `<span class="k">${t('notinstyle')}</span>`}</span><span class="more">${c.code ? t('code') : ''}</span></button>${raHtml(c)}${c.code ? `<div class="code"><pre class="c">${mk(c.code, c.value)}</pre></div>` : ''}</li>`;
   const LIMIT = 400;
   const byPattern = (list) => { const m = new Map(); for (const c of list) { const k = `${c.kind}|${String(c.value).toLowerCase()}|${c.suggest || ''}`; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
     const groups = [...m.values()].filter((g) => g.length > 1).sort((a, b) => b.length - a.length), rest = [...m.values()].filter((g) => g.length === 1).map((g) => g[0]);
     const gh = groups.map((g) => { const c = g[0], files = new Set(g.map((x) => x.file)).size;
-      return `<details class="file pat"><summary><i class="dot k-${esc(c.kind)}"></i><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : ''}</span><span class="cnt">${plural(g.length, 'place')}${files > 1 ? ' · ' + plural(files, 'file') : ''}</span><span class="ra all" data-sug="${c.suggest ? 1 : ''}"><button type="button" data-a="keep">Leave</button>${c.suggest ? `<button type="button" data-a="change">Fix</button>` : '<span class="ph"></span>'}</span></summary><ul class="rows">${g.slice(0, LIMIT).map((x) => revRow(x, true)).join('')}</ul></details>`; }).join('');
+      return `<details class="file pat"><summary><i class="dot k-${esc(c.kind)}"></i><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : ''}</span><span class="cnt">${plural(g.length, 'place')}${files > 1 ? ' · ' + plural(files, 'file') : ''}</span><span class="ra all" data-sug="${c.suggest ? 1 : ''}"><button type="button" data-a="keep">${t('leave')}</button>${c.suggest ? `<button type="button" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}</span></summary><ul class="rows">${g.slice(0, LIMIT).map((x) => revRow(x, true)).join('')}</ul></details>`; }).join('');
     return gh + (rest.length ? byFile(rest, revRow) : ''); };
-  const byFile = (list, row) => { const g = fileGroups(list.slice(0, LIMIT)); return g.map(([f, xs], i) => `<details class="file"${i < 6 ? ' open' : ''}><summary>${esc(f)} <small>${xs.length}</small></summary><ul class="rows">${xs.map(row).join('')}</ul></details>`).join('') + (list.length > LIMIT ? `<p class="cap">Showing the first ${LIMIT}. Every change is in <code>.picker/CHANGES.md</code>.</p>` : ''); };
-  const keptHtml = () => { const g = {}; for (const k of kept) (g[k.group] = g[k.group] || []).push(k); return Object.keys(g).map((gr) => `<div class="grp"><h3>${esc((GROUP[gr] || [gr])[0])}</h3>${GROUP[gr] ? `<p>${GROUP[gr][1]}</p>` : ''}<ul class="rows">${g[gr].map((k) => `<li class="row${k.kind ? ' k-' + esc(k.kind) : ''}"><button type="button" tabindex="-1" style="cursor:default"><i class="dot" style="${k.kind ? '' : 'background:var(--faint)'}"></i><span class="ln">${k.line ? 'line ' + k.line : ''}</span><span class="ch"><span class="mono" style="font-size:13px">${esc(k.file)}</span>${k.value ? val(k.value, 'new') : ''}${k.places ? `<span class="k">${plural(k.places, 'place')}</span>` : ''}</span><span class="more"></span></button></li>`).join('')}</ul></div>`).join('') || `<div class="empty">Nothing left on purpose.</div>`; };
-  const filters = (list) => { const n = {}; for (const x of list) n[x.kind] = (n[x.kind] || 0) + 1; const ks = KINDS.filter((k) => n[k]); return ks.length > 1 ? `<div class="filters" role="group" aria-label="Show">${`<button type="button" aria-pressed="true" data-f="">All <small>${list.length}</small></button>`}${ks.map((k) => `<button type="button" class="k-${k}" aria-pressed="false" data-f="${k}"><i></i>${KIND[k]} <small>${n[k]}</small></button>`).join('')}</div>` : ''; };
-  const panel = (id) => id === 'fixed' ? (fixed.length ? filters(fixed) + byFile(fixed, fixRow) : `<div class="empty">${STAR}Nothing needed changing.</div>`)
-    : id === 'kept' ? `<p class="lede">Left as they are, on purpose.</p>` + keptHtml()
-    : (review.length ? `<p class="lede">${d.plan === 'free' ? 'Places that don’t follow your style yet.' : 'Picker wasn’t sure about these. Have a look before anything changes.'}</p>` + filters(review) + byPattern(review) : `<div class="empty">${STAR}Nothing to look at.</div>`);
-  const lists = `<section class="lists"><div class="tabs" role="tablist">${tabs.map(([id, name, n]) => `<button type="button" role="tab" aria-selected="${id === first}" data-t="${id}"><b>${n ? Number(n).toLocaleString('en') : STAR}</b><span>${n ? name : name + ' · none'}</span></button>`).join('')}</div><div id="panel"></div>
-    <div class="foot"><span>${d.applied && C.fixed ? 'Every change is recorded in <code>.picker/CHANGES.md</code> and can be undone at any time · ' : ''}Your style is in <code>.picker/STYLE.md</code></span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}Kept in style by Picker</a></div></section>`;
+  const byFile = (list, row) => { const g = fileGroups(list.slice(0, LIMIT)); return g.map(([f, xs], i) => `<details class="file"${i < 6 ? ' open' : ''}><summary>${esc(f)} <small>${nf(xs.length)}</small></summary><ul class="rows">${xs.map(row).join('')}</ul></details>`).join('') + (list.length > LIMIT ? `<p class="cap">${t('cap', { n: LIMIT })}</p>` : ''); };
+  const keptHtml = () => { const g = {}; for (const k of kept) (g[k.group] = g[k.group] || []).push(k); return Object.keys(g).map((gr) => `<div class="grp"><h3>${esc((GROUP[gr] || [gr])[0])}</h3>${GROUP[gr] ? `<p>${GROUP[gr][1]}</p>` : ''}<ul class="rows">${g[gr].map((k) => `<li class="row${k.kind ? ' k-' + esc(k.kind) : ''}"><button type="button" tabindex="-1" style="cursor:default"><i class="dot" style="${k.kind ? '' : 'background:var(--faint)'}"></i><span class="ln">${k.line ? t('line', { n: String(k.line) }) : ''}</span><span class="ch"><span class="mono" style="font-size:13px">${esc(k.file)}</span>${k.value ? val(k.value, 'new') : ''}${k.places ? `<span class="k">${plural(k.places, 'place')}</span>` : ''}</span><span class="more"></span></button></li>`).join('')}</ul></div>`).join('') || `<div class="empty">${t('kept.none')}</div>`; };
+  const filters = (list) => { const n = {}; for (const x of list) n[x.kind] = (n[x.kind] || 0) + 1; const ks = KINDS.filter((k) => n[k]); return ks.length > 1 ? `<div class="filters" role="group" aria-label="${t('show')}">${`<button type="button" aria-pressed="true" data-f="">${t('all')} <small>${nf(list.length)}</small></button>`}${ks.map((k) => `<button type="button" class="k-${k}" aria-pressed="false" data-f="${k}"><i></i>${KIND[k]} <small>${nf(n[k])}</small></button>`).join('')}</div>` : ''; };
+  const panel = (id) => id === 'fixed' ? (fixed.length ? filters(fixed) + byFile(fixed, fixRow) : `<div class="empty">${STAR}${t('empty.fixed')}</div>`)
+    : id === 'kept' ? `<p class="lede">${t('lede.kept')}</p>` + keptHtml()
+    : (review.length ? `<p class="lede">${d.plan === 'free' ? t('lede.free') : t('lede.review')}</p>` + filters(review) + byPattern(review) : `<div class="empty">${STAR}${t('empty.review')}</div>`);
+  const lists = `<section class="lists"><div class="tabs" role="tablist">${tabs.map(([id, name, n]) => `<button type="button" role="tab" aria-selected="${id === first}" data-t="${id}"><b>${n ? nf(n) : STAR}</b><span>${n ? name : t('tab.none', { name })}</span></button>`).join('')}</div><div id="panel"></div>
+    <div class="foot"><span>${d.applied && C.fixed ? t('foot.changes') : ''}${t('foot.style')}</span><a class="kept-by" href="https://lineandstoneco.com/picker/" target="_blank" rel="noopener">${MARK24.replace('<svg ', '<svg aria-hidden="true" ')}${BRAND}</a></div></section>`;
 
   // fix bar
   const f = d.fix || {};
   const showFix = review.length && (f.url || ((f.say || LIVE) && (d.tool === 'check_ui' || !d.applied)));
-  const fixbar = showFix ? `<div class="fixbar"><div class="in"><p>${f.url ? `Picker can fix ${plural(C.review, 'place')} for you.<small>Pro fixes them in your code, and shows you each change first.</small>` : `Ready to fix ${plural(C.review, 'place')}?<small>${LIVE ? `${plural(new Set(review.map((r) => r.file)).size, 'file')} will change. You can undo any of it.` : `Copy this, then paste it to your assistant: “${esc(f.say)}”`}</small>`}</p>${f.url ? `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || 'Fix with Pro')}</a>` : `<button class="btn" type="button" id="fix">${LIVE ? '' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`}${esc(LIVE ? `Fix ${plural(C.review, 'place')}` : f.label || 'Fix these')}</button>`}</div></div>` : '';
+  const fixbar = showFix ? `<div class="fixbar"><div class="in"><p>${f.url ? `${t('fb.pro', { n: C.review })}<small>${t('fb.pro.sub')}</small>` : `${t('fb.ready', { n: C.review })}<small>${LIVE ? t('fb.files', { n: new Set(review.map((r) => r.file)).size }) : t('fb.copy', { say: esc(f.say) })}</small>`}</p>${f.url ? `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.label || t('fb.withpro'))}</a>` : `<button class="btn" type="button" id="fix">${LIVE ? '' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>`}${esc(LIVE ? t('fb.fixn', { n: C.review }) : f.label || t('fb.these'))}</button>`}</div></div>` : '';
 
 
-  const shareBtn = canShare && !RS ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Share result</span></button>` : '';
-  app.innerHTML = bar(`${d.project ? `<span class="when mono" style="font-size:12.5px">${esc(d.project)}</span>` : ''}<span class="when">${esc(when)}</span>${d.timeline ? `<a class="tlink" href="${esc(d.timeline)}">This project</a>` : ''}<span class="plan ${d.plan === 'pro' || d.plan === 'team' ? 'pro' : ''}">${esc(d.plan || 'free')}</span>${shareBtn}`) + (!LIVE && (review.length || (d.applied && fixed.length)) ? `<div class="offl"><div class="wrap"><p>To use the buttons on this page, run <code>${NPX}</code> in the project folder.</p><button type="button" id="npx">Copy</button></div></div>` : '') + `<main class="wrap">${hero}${scr}${lists.replace('<div class="foot">', fixbar + '<div class="foot">')}</main>`;
-  document.title = `${TOOL[d.tool] || 'Picker report'} · Picker`;
+  const shareBtn = canShare && !RS ? `<button type="button" class="share" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>${t('share.result')}</span></button>` : '';
+  app.innerHTML = bar(`${d.project ? `<span class="when mono" style="font-size:12.5px">${esc(d.project)}</span>` : ''}<span class="when">${esc(when)}</span>${d.timeline ? `<a class="tlink" href="${esc(d.timeline)}">${t('bar.project')}</a>` : ''}<span class="plan ${d.plan === 'pro' || d.plan === 'team' ? 'pro' : ''}">${esc(d.plan || 'free')}</span>${shareBtn}`) + (!LIVE && (review.length || (d.applied && fixed.length)) ? `<div class="offl"><div class="wrap"><p>${t('offl', { cmd: NPX })}</p><button type="button" id="npx">${t('copy')}</button></div></div>` : '') + `<main class="wrap">${hero}${scr}${lists.replace('<div class="foot">', fixbar + '<div class="foot">')}</main>`;
+  document.title = `${TOOL[d.tool] || t('title.report')} · Picker`;
 
   // behaviour
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -348,31 +611,31 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   });
   // every click takes effect at once through the Picker serving this page; only fixing every place asks first
   const st = $('.saved');
-  const status = (k, t) => { if (!st) return; st.dataset.s = k; $('.lg', st).textContent = t; $('.sm', st).textContent = k === 'ok' ? 'Saved' : k === 'busy' ? 'Saving…' : 'Not saved'; };
-  const SAVED = 'All changes saved · every one can be undone';
-  const call = async (path, body) => { status('busy', 'Saving…'); let r, j;
+  const status = (k, msg) => { if (!st) return; st.dataset.s = k; $('.lg', st).textContent = msg; $('.sm', st).textContent = k === 'ok' ? t('saved.sm') : k === 'busy' ? t('saving') : t('notsaved'); };
+  const SAVED = t('saved.lg');
+  const call = async (path, body) => { status('busy', t('saving')); let r, j;
     try { r = await fetch(LV.url.replace(/\/$/, '') + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: LV.token, ...body }) }); j = await r.json(); }
-    catch { status('err', 'Picker isn’t running, so nothing changed.'); return { ok: false, error: 'offline' }; }
-    if (r.status === 403 || r.status === 404) { status('err', 'This page is out of date. Open it again from Picker.'); return { ok: false, error: 'stale' }; }
+    catch { status('err', t('err.offline')); return { ok: false, error: 'offline' }; }
+    if (r.status === 403 || r.status === 404) { status('err', t('err.stale')); return { ok: false, error: 'stale' }; }
     if (j.ok) status('ok', SAVED); else status('ok', SAVED); return j; };
   const key = (box) => `${box.dataset.file}:${box.dataset.line}:${(box.dataset.value || '').toLowerCase()}`;
-  const doneHtml = (state, to) => state === 'undone' ? `<span class="ok">↺ Undone</span>` : `<span class="ok">✓ ${state === 'kept' ? 'Left as is' : 'Fixed' + (to ? ' to ' + esc(to) : '')}</span><button type="button" data-a="revert">Undo</button>`;
+  const doneHtml = (state, to) => state === 'undone' ? `<span class="ok">${t('st.undone')}</span>` : `<span class="ok">✓ ${state === 'kept' ? t('st.left') : to ? t('st.fixedto', { to: esc(to) }) : t('st.fixed')}</span><button type="button" data-a="revert">${t('undo')}</button>`;
   const rkey = (r) => `${r.file}:${r.line || ''}:${String(r.value || '').toLowerCase()}`;
   const handled = new Map(Object.entries((LV && LV.decided) || {}).filter(([, v]) => v.state === 'kept' || v.state === 'changed').map(([k, v]) => [k, v.state]));
   const open = () => review.filter((r) => r.suggest && !handled.has(rkey(r)));
   const fixText = () => { const fb = $('.fixbar .in'); if (!fb || !LIVE) return; const n = open().length; $('.fixbar').hidden = !n; const p = $('p', fb), b = $('#fix', fb);
-    if (p && b) { p.innerHTML = `${fixHead(n)}?<small>${fixSub()}</small>`; b.textContent = `Fix ${n.toLocaleString('en')}`; } };
+    if (p && b) { p.innerHTML = `${fixHead(n)}<small>${fixSub()}</small>`; b.textContent = t('fb.fixnum', { n }); } };
   const keeps = () => [...handled.values()].filter((v) => v === 'kept').length;
-  const fixHead = (n) => handled.size ? `Fix the remaining ${plural(n, 'place')}` : `Fix ${plural(n, 'place')}`;
+  const fixHead = (n) => t(handled.size ? 'fb.ask.rest' : 'fb.ask', { n });
   const fixSub = () => { const k = keeps(), f = new Set(open().map((r) => r.file)).size;
-    return (k ? `${k === 1 ? 'The 1 you left stays as it is' : 'The ' + k.toLocaleString('en') + ' you left stay as they are'}. ` : '') + `${plural(f, 'file')} will change. You can undo any of it.`; };
+    return (k ? t('fb.kept', { n: k }) : '') + t('fb.files', { n: f }); };
   const syncGroup = (grp) => { if (!grp) return; const box = $('.ra.all', grp); if (!box) return; const kids = $$('.rows .ra', grp), done = kids.filter((k) => k.dataset.state === 'kept' || k.dataset.state === 'changed');
-    const btns = () => `<button type="button" data-a="keep">Leave</button>${box.dataset.sug ? `<button type="button" data-a="change">Fix</button>` : '<span class="ph"></span>'}`;
+    const btns = () => `<button type="button" data-a="keep">${t('leave')}</button>${box.dataset.sug ? `<button type="button" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}`;
     if (!done.length) { box.innerHTML = btns(false); box.dataset.undo = ''; grp.classList.remove('done'); return; }
     const sts = new Set(done.map((k) => k.dataset.state)), ids = new Set(done.map((k) => k.dataset.undo || '')), id = ids.size === 1 ? [...ids][0] : '';
-    const lab = sts.size > 1 ? 'Done' : sts.has('kept') ? 'Left' : 'Fixed', all = done.length === kids.length;
+    const lab = sts.size > 1 ? t('g.done') : sts.has('kept') ? t('g.left') : t('g.fixed'), all = done.length === kids.length;
     box.dataset.undo = id; grp.classList.toggle('done', all);
-    box.innerHTML = `<span class="ok">✓ ${lab} ${all ? done.length : done.length + ' of ' + kids.length}</span>${id ? '<button type="button" data-a="revert">Undo</button>' : ''}${all ? '' : btns(true)}`; };
+    box.innerHTML = `<span class="ok">✓ ${all ? t('g.count', { lab, n: done.length }) : t('g.of', { lab, n: done.length, m: kids.length })}</span>${id ? `<button type="button" data-a="revert">${t('undo')}</button>` : ''}${all ? '' : btns(true)}`; };
   const mark = (box, j) => { if (box.classList.contains('ra') && (j.state === 'kept' || j.state === 'changed')) { handled.set(key(box), j.state); fixText(); } const row = box.closest('.row'); box._was = box._was || box.innerHTML; box.dataset.undo = j.undo_id || ''; box.dataset.state = j.state;
     row.classList.add('done', 'is-' + j.state); box.innerHTML = doneHtml(j.state, j.to); if (!box.classList.contains('all')) syncGroup(box.closest('.pat')); };
   const unmark = (box) => { handled.delete(key(box)); const row = box.closest('.row'); row.classList.remove('done', 'is-' + box.dataset.state); if (box._was != null) box.innerHTML = box._was; box._was = null; delete box.dataset.state; delete box.dataset.undo; delete box.dataset.by; fixText(); syncGroup(box.closest('.pat')); };
@@ -387,9 +650,9 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     else j = await call('/decide', { file: box.dataset.file, line: Number(box.dataset.line) || null, kind: box.dataset.kind, value: box.dataset.value, choice: a });
     $$('button', box).forEach((x) => x.disabled = false);
     if (j.ok) { if (a === 'revert') unmark(box); else mark(box, j); return; }
-    if (j.error === 'pro') rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">Fixing needs Pro →</a>`);
-    else if (j.error === 'ask-assistant' && j.say) { try { await navigator.clipboard.writeText(j.say); rowNote(box, 'Copied. Paste it to your assistant.'); } catch { rowNote(box, 'Say: ' + esc(j.say)); } }
-    else if (j.error === 'no-suggestion') { const c = box.querySelector('[data-a=change]'); if (c) c.hidden = true; rowNote(box, esc(j.summary || 'No value in your style for this. Leave it, or change it yourself.')); }
+    if (j.error === 'pro') rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">${t('pro.link')}</a>`);
+    else if (j.error === 'ask-assistant' && j.say) { try { await navigator.clipboard.writeText(j.say); rowNote(box, t('say.copied')); } catch { rowNote(box, t('say.say', { say: esc(j.say) })); } }
+    else if (j.error === 'no-suggestion') { const c = box.querySelector('[data-a=change]'); if (c) c.hidden = true; rowNote(box, esc(j.summary || t('nosug'))); }
     else if (j.summary) rowNote(box, esc(j.summary)); }
   // a group: one click for every open place in it
   async function actAll(b) { const box = b.closest('.ra.all'), grp = b.closest('.pat'), a = b.dataset.a;
@@ -403,35 +666,35 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const open = kids.filter((k) => !k.dataset.state), byKey = new Map(open.map((k) => [key(k), k]));
     const j = await call('/decide', { choice: a, items: open.map((k) => ({ file: k.dataset.file, line: Number(k.dataset.line) || null, kind: k.dataset.kind, value: k.dataset.value })) });
     $$('button', box).forEach((x) => x.disabled = false);
-    if (!j.ok && j.error === 'pro') { rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">Fixing needs Pro →</a>`); return; }
+    if (!j.ok && j.error === 'pro') { rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">${t('pro.link')}</a>`); return; }
     for (const dn of j.done || []) { const k = byKey.get(String(dn.key).toLowerCase()) || byKey.get(dn.key); if (k) mark(k, { state: dn.state, to: dn.to, undo_id: j.undo_id }); }
     for (const fl of j.failed || []) { const k = byKey.get(fl.key); if (k && fl.summary) rowNote(k, esc(fl.summary)); }
     const n = (j.done || []).length;
     syncGroup(grp); if (!n && j.summary) rowNote(box, esc(j.summary)); }
   // undo the whole fix
-  const ua = $('#undoAll'); if (ua) ua.addEventListener('click', async () => { if (!LIVE) { offl(); return; } ua.disabled = true; ua.textContent = 'Undoing…';
+  const ua = $('#undoAll'); if (ua) ua.addEventListener('click', async () => { if (!LIVE) { offl(); return; } ua.disabled = true; ua.textContent = t('undoing');
     const j = await call('/undo', { undo_id: RS.undo_id }); if (j.ok && j.page) { location.href = j.page; return; }
-    if (j.ok) { const h = $('.done-hero'); h.classList.add('undone'); $('.instyle', h).textContent = 'Undone.'; $('.lead', h).innerHTML = '<b>Your files are back as they were.</b>'; ua.remove(); return; }
-    ua.disabled = false; ua.textContent = 'Undo all'; });
-  $$('.notdone .say').forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.say); b.textContent = 'Copied. Paste it to your assistant.'; } catch { b.textContent = 'Say: ' + b.dataset.say; } }));
+    if (j.ok) { const h = $('.done-hero'); h.classList.add('undone'); $('.instyle', h).textContent = t('undone.say'); $('.lead', h).innerHTML = t('undone.lead'); ua.remove(); return; }
+    ua.disabled = false; ua.textContent = t('undo.all'); });
+  $$('.notdone .say').forEach((b) => b.addEventListener('click', async () => { try { await navigator.clipboard.writeText(b.dataset.say); b.textContent = t('say.copied'); } catch { b.textContent = t('say.say', { say: b.dataset.say }); } }));
   // a reload shows what was already clicked
   if (LIVE && LV.decided) { const paint = () => $$('#panel .ra, #panel .undo').forEach((box) => { const v = LV.decided[key(box)]; if (v && !box.dataset.state) mark(box, v); });
     new MutationObserver(paint).observe($('#panel'), { childList: true }); paint(); }
-  const nb = $('#npx'); if (nb) nb.addEventListener('click', async () => { try { await navigator.clipboard.writeText(NPX); nb.textContent = 'Copied'; } catch { nb.textContent = 'Select it to copy'; } setTimeout(() => nb.textContent = 'Copy', 2400); });
+  const nb = $('#npx'); if (nb) nb.addEventListener('click', async () => { try { await navigator.clipboard.writeText(NPX); nb.textContent = t('copied'); } catch { nb.textContent = t('selectcopy'); } setTimeout(() => nb.textContent = t('copy'), 2400); });
   // fixing every place is the one step that asks first
   const fx = $('#fix');
   if (fx && LIVE) { const fb = fx.closest('.in'), was = fb.innerHTML;
     const ask = () => { const p = $('p', fb), files = new Set(open().map((r) => r.file)).size;
-      p.innerHTML = `${handled.size ? 'Fix the remaining' : 'Fix'} ${plural(open().length, 'place')} in ${plural(files, 'file')}?<small>${keeps() ? `${keeps() === 1 ? 'The 1 you left stays as it is' : 'The ' + keeps().toLocaleString('en') + ' you left stay as they are'}. ` : ''}Each fix is listed after, with Undo.</small>`;
-      $('#fix', fb).outerHTML = `<span class="cf"><button type="button" class="btn ghost" id="fxno">Not now</button><button type="button" class="btn" id="fxgo">Fix them</button></span>`;
+      p.innerHTML = `${t(handled.size ? 'fb.confirm.rest' : 'fb.confirm', { n: open().length, files: plural(files, 'file') })}<small>${keeps() ? t('fb.kept', { n: keeps() }) : ''}${t('fb.listed')}</small>`;
+      $('#fix', fb).outerHTML = `<span class="cf"><button type="button" class="btn ghost" id="fxno">${t('notnow')}</button><button type="button" class="btn" id="fxgo">${t('fixthem')}</button></span>`;
       $('#fxno').onclick = () => { fb.innerHTML = was; $('#fix', fb).addEventListener('click', ask); fixText(); };
-      $('#fxgo').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Fixing…'; const j = await call('/fix', {});
+      $('#fxgo').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = t('fixing'); const j = await call('/fix', {});
         if (j.ok && j.page) { location.href = j.page; return; }
-        if (j.ok) { p.innerHTML = `✓ ${esc(j.summary || plural(C.review, 'place') + ' fixed.')}<small>${SAVED}.</small>`; $('.cf', fb).hidden = true; return; }
-        if (j.error === 'pro') { p.innerHTML = `Fixing needs Pro.<small>Checks stay free. Pro fixes them for you, with Undo on every change.</small>`; $('.cf', fb).outerHTML = `<a class="btn" href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">See Pro</a>`; return; }
-        ev.target.disabled = false; ev.target.textContent = 'Fix them'; if (j.summary) $('small', p).textContent = j.summary; }; };
+        if (j.ok) { p.innerHTML = `✓ ${esc(j.summary || t('fb.fixed', { n: C.review }))}<small>${SAVED}${t('dot')}</small>`; $('.cf', fb).hidden = true; return; }
+        if (j.error === 'pro') { p.innerHTML = `${t('pro.need')}<small>${t('pro.need.sub')}</small>`; $('.cf', fb).outerHTML = `<a class="btn" href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">${t('pro.see')}</a>`; return; }
+        ev.target.disabled = false; ev.target.textContent = t('fixthem'); if (j.summary) $('small', p).textContent = j.summary; }; };
     fx.addEventListener('click', ask); fixText(); }
-  else if (fx) fx.addEventListener('click', async () => { const t = fx.lastChild; try { await navigator.clipboard.writeText(f.say); t.textContent = 'Copied. Paste it to your assistant.'; } catch { t.textContent = 'Say: ' + f.say; } setTimeout(() => t.textContent = f.label || 'Fix these', 3200); });
+  else if (fx) fx.addEventListener('click', async () => { const tx = fx.lastChild; try { await navigator.clipboard.writeText(f.say); tx.textContent = t('say.copied'); } catch { tx.textContent = t('say.say', { say: f.say }); } setTimeout(() => tx.textContent = f.label || t('fb.these'), 3200); });
   // screens: sweep once from before to after, then the visitor can drag or switch screens
   const cmp = $('#cmp');
   if (cmp) {
@@ -441,7 +704,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const drawMarks = () => { const sc = screens[cur], W = sc.w || 1280, H = sc.h || 900, ms = sc.marks || [];
       cmp.style.setProperty('--ar', W + '/' + H);
       $('#mks').innerHTML = ms.map((m, i) => { const r = m.a || m.b; return r ? `<span class="mk k-${KK(m.kind)}" data-i="${i}" data-c="${((r[0] + r[2] / 2) / W) * 100}" style="left:${(r[0] - 4) / W * 100}%;top:${(r[1] - 4) / H * 100}%;width:${(r[2] + 8) / W * 100}%;height:${(r[3] + 8) / H * 100}%"><span><em>${i + 1}</em></span></span>` : ''; }).join('');
-      $('#mlist').innerHTML = ms.map((m, i) => `<li class="k-${KK(m.kind)}" data-i="${i}"><i><em>${i + 1}</em></i><span>${esc(m.label)}${m.file ? `<small>${esc(m.file)}${m.line ? ' · line ' + m.line : ''}</small>` : ''}</span></li>`).join('');
+      $('#mlist').innerHTML = ms.map((m, i) => `<li class="k-${KK(m.kind)}" data-i="${i}"><i><em>${i + 1}</em></i><span>${esc(m.label)}${m.file ? `<small>${esc(m.file)}${m.line ? t('at.line', { n: String(m.line) }) : ''}</small>` : ''}</span></li>`).join('');
       $('#mlist').hidden = !ms.length; vis(); };
     const vis = () => { const x = parseFloat(cmp.style.getPropertyValue('--x')); const xv = isNaN(x) ? 100 : x; $$('#mks .mk').forEach((k) => k.classList.toggle('off', +k.dataset.c < xv)); };
     const hi = (i) => { $$('#mks .mk').forEach((k) => k.classList.toggle('on', +k.dataset.i === i)); $$('#mlist li').forEach((l) => l.classList.toggle('on', +l.dataset.i === i)); };
@@ -450,7 +713,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const sweep = () => { cancelAnimationFrame(raf); if (red) return setX(0); let t0; setX(100); const st = (t) => { if (drag) return; t0 ??= t; const k = Math.min(1, (t - t0) / 2200), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; setX(100 - e * 100); if (k < 1) raf = requestAnimationFrame(st); }; setTimeout(() => raf = requestAnimationFrame(st), 500); };
     const mv = (e) => { if (!drag) return; const a = cmp.getBoundingClientRect(); setX((e.clientX - a.left) / a.width * 100); };
     cmp.addEventListener('pointerdown', (e) => { drag = true; cancelAnimationFrame(raf); cmp.setPointerCapture(e.pointerId); mv(e); }); cmp.addEventListener('pointermove', mv); cmp.addEventListener('pointerup', () => drag = false);
-    $$('.pills button').forEach((b) => b.addEventListener('click', () => { cur = +b.dataset.i; drawMarks(); const s = screens[cur]; $('#sa').src = s.after; $('#sb').src = s.before; $('#sa').alt = s.name + ', after'; $('#sb').alt = s.name + ', before'; $$('.pills button').forEach((x) => x.setAttribute('aria-selected', x === b)); drag = false; sweep(); }));
+    $$('.pills button').forEach((b) => b.addEventListener('click', () => { cur = +b.dataset.i; drawMarks(); const s = screens[cur]; $('#sa').src = s.after; $('#sb').src = s.before; $('#sa').alt = t('scr.after', { name: s.name }); $('#sb').alt = t('scr.before', { name: s.name }); $$('.pills button').forEach((x) => x.setAttribute('aria-selected', x === b)); drag = false; sweep(); }));
     drawMarks();
     new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { sweep(); o.disconnect(); } }, { threshold: .3 }).observe(cmp);
   }
@@ -460,8 +723,8 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const $q = (s) => dlg.querySelector(s), $$q = (s) => [...dlg.querySelectorAll(s)];
     const PAGE = 'https://lineandstoneco.com/picker/';
     const has = o.before != null && o.after != null && o.before > o.after;
-    const nums = has ? `${o.before.toLocaleString('en')} → ${o.after.toLocaleString('en')}` : '';
-    const post = has ? `${nums} places off the style in my project. Kept in style by Picker` : 'My project, kept in style by Picker';
+    const nums = has ? `${nf(o.before)} → ${nf(o.after)}` : '';
+    const post = has ? t('post.nums', { nums }) : t('post.plain');
     const NETS = { x: (t) => `https://x.com/intent/post?text=${encodeURIComponent(t)}&url=${encodeURIComponent(PAGE)}`,
       li: (t) => `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t + ' ' + PAGE)}`,
       bsky: (t) => `https://bsky.app/intent/compose?text=${encodeURIComponent(t + ' ' + PAGE)}`,
@@ -473,7 +736,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       const n = b.dataset.n; if (n === 'more') { const m = $q('.nets.more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); return; }
       const w = window.open('about:blank', '_blank'); const ok = await copyImg();
       if (w) { w.opener = null; w.location.href = NETS[n](post); }
-      $q('.tip').textContent = ok ? 'Image copied. Paste it into the post.' : 'Save the image first, then add it to the post.'; }));
+      $q('.tip').textContent = ok ? t('sh.tip.ok') : t('sh.tip.no'); }));
     // README badge
     let theme = 'light', fmt = 'md';
     const C = { light: { bg: '#FFFFFF', bd: '#E5DED3', tx: '#2A1F18', r: '#F6F3EE', n: '#2A1F18', m: '#8A7D70' }, dark: { bg: '#1F1813', bd: '#3A2E25', tx: '#F6EFE3', r: '#2B221C', n: '#F6EFE3', m: '#A89A8B' } };
@@ -493,10 +756,10 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const md = (th) => `[![Kept in style by Picker${has ? ' · ' + nums : ''}](${file(th)})](${PAGE})`;
     const out = () => fmt === 'md' ? md(theme) : svg(theme);
     const paint = () => { $q('.bdg .pre').dataset.t = theme; $q('.bdg .pre').innerHTML = svg(theme); $q('.bdg code').textContent = out();
-      $q('.bdg .how').textContent = fmt === 'md' ? `Save the SVG to ${file(theme)} in your project, then paste this into README.md.` : `Save it as ${file(theme)}, or paste it where SVG is accepted.`; };
+      $q('.bdg .how').textContent = fmt === 'md' ? t('sh.how.md', { file: file(theme) }) : t('sh.how.svg', { file: file(theme) }); };
     $$q('.bdg .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (b.dataset.th) theme = b.dataset.th; if (b.dataset.f) fmt = b.dataset.f; paint(); })));
-    $q('#bcopy').addEventListener('click', async (e) => say(e.currentTarget, (await copyText(out())) ? 'Copied' : 'Select the text to copy it'));
+    $q('#bcopy').addEventListener('click', async (e) => say(e.currentTarget, (await copyText(out())) ? t('copied') : t('sh.selecttext')));
     $q('#bsave').addEventListener('click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg(theme)], { type: 'image/svg+xml' })); a.download = `picker-badge-${theme}.svg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); });
     paint();
   }
@@ -508,14 +771,14 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   //   head:   { from, to, label } or { big, label } (streak)
   function styleCard(c, W, H, o) {
     const S = o.style, portrait = H > W, P = portrait ? 80 : 88;
-    const F = (w, px, fam) => `${w} ${px}px ${fam}`;
+    const F = (w, px, fam) => `${w} ${px}px ${cjk(fam)}`;
     const T = (t, x, y, font, col, al = 'left', ls = '0px') => { c.font = font; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'alphabetic'; c.letterSpacing = ls; c.fillText(t, x, y); const w = c.measureText(t).width; c.letterSpacing = '0px'; return w; };
     const rr = (x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
     c.fillStyle = S.bg; c.fillRect(0, 0, W, H);
     const R = Math.min(28, Math.max(2, (S.radius || 12) * 1.25));
     // the moment, in their accent
-    const MOM = { first: 'First pass, in style', launch: 'Launch day, in style', streak: `${o.moment.days} days, in style` };
-    T(MOM[o.moment.kind].toUpperCase(), P, P + 20, F(600, 19, S.font), S.accent, 'left', '3px');
+    const MOM = { first: t('mom.first'), launch: t('mom.launch'), streak: t('mom.streak', { n: o.moment.days || 0 }) };
+    T(MOM[o.moment.kind].toLocaleUpperCase(LOC), P, P + 20, F(600, 19, S.font), S.accent, 'left', LANG === 'zh' ? '1px' : '3px');
     // the headline: the most telling change, in their heading font
     const hx = P, hy = portrait ? P + 230 : P + 250; let px = portrait ? 190 : 200;
     const HW = S.headingWeight || 600, maxW = portrait ? W - P * 2 : 640;
@@ -532,44 +795,42 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     T(o.head.label, hx, hy + (o.head.big != null ? 92 : portrait ? 70 : 68), F(S.labelWeight || 500, portrait ? 40 : 38, S.heading), S.muted);
     (o.head.more || []).slice(0, 3).forEach((m, i) => { const y = hy + (portrait ? 150 : 150) + i * 44; const w1 = T(m[0], hx, y, F(500, 24, S.font), S.muted); T(`${m[1]} → ${m[2]}`, hx + w1 + 14, y, F(600, 24, S.font), S.text); });
     // the screens: theirs, before behind and after in front
-    const frame = (img, x, y, w, h0, lab, dim) => { const h = Math.min(h0, w * img.naturalHeight / img.naturalWidth); c.save(); c.shadowColor = S.dark ? 'rgba(0,0,0,.55)' : 'rgba(30,20,10,.16)'; c.shadowBlur = 48; c.shadowOffsetY = 18;
+    const frame = (img, x, y, w, h0, isA, dim) => { const lab = isA ? t('after') : t('before'); const h = Math.min(h0, w * img.naturalHeight / img.naturalWidth); c.save(); c.shadowColor = S.dark ? 'rgba(0,0,0,.55)' : 'rgba(30,20,10,.16)'; c.shadowBlur = 48; c.shadowOffsetY = 18;
       rr(x, y, w, h, R); c.fillStyle = S.surface; c.fill(); c.restore();
       c.save(); rr(x, y, w, h, R); c.clip(); const s = w / img.naturalWidth; c.drawImage(img, x, y, w, img.naturalHeight * s); if (dim) { c.fillStyle = S.dark ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.22)'; c.fillRect(x, y, w, h); } c.restore();
       c.save(); rr(x, y, w, h, R); c.strokeStyle = S.dark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)'; c.lineWidth = 2; c.stroke(); c.restore();
-      c.font = F(600, 18, S.font); const tw = c.measureText(lab).width + 28; const ly = lab === 'After' ? y + h - 54 : y - 50; /* Before sits above its frame, never on the user's logo */ rr(x + 18, ly, tw, 36, Math.min(18, R)); c.fillStyle = lab === 'After' ? S.accent : S.surface; c.fill();
-      T(lab, x + 32, ly + 24, F(600, 18, S.font), lab === 'After' ? S.onAccent : S.text); return h; };
+      c.font = F(600, 18, S.font); const tw = c.measureText(lab).width + 28; const ly = isA ? y + h - 54 : y - 50; /* Before sits above its frame, never on the user's logo */ rr(x + 18, ly, tw, 36, Math.min(18, R)); c.fillStyle = isA ? S.accent : S.surface; c.fill();
+      T(lab, x + 32, ly + 24, F(600, 18, S.font), isA ? S.onAccent : S.text); return h; };
     const ok = (im) => im && im.complete && im.naturalWidth;
     if (ok(o.after)) {
       const ar = o.after.naturalHeight / o.after.naturalWidth;
       if (portrait) { const top = hy + 130 + (o.head.more || []).slice(0, 3).length * 44, bot = H - P - 70, aw = 800, ah = Math.min(560, aw * ar, bot - top - 160), ay = bot - ah;
-        if (ok(o.before)) frame(o.before, P, top + 56, 700, Math.min(460, ay - top + 64), 'Before', true); frame(o.after, W - aw + 40, ay, aw, ah, 'After'); }
-      else { const aw = 880, ah = Math.min(620, aw * ar), ay = Math.max(240, Math.round((H - ah) / 2 + 70)); if (ok(o.before)) frame(o.before, 700, ay - 170, 640, 450, 'Before', true); frame(o.after, W - aw + 60, ay, aw, 620, 'After'); }
+        if (ok(o.before)) frame(o.before, P, top + 56, 700, Math.min(460, ay - top + 64), false, true); frame(o.after, W - aw + 40, ay, aw, ah, true); }
+      else { const aw = 880, ah = Math.min(620, aw * ar), ay = Math.max(240, Math.round((H - ah) / 2 + 70)); if (ok(o.before)) frame(o.before, 700, ay - 170, 640, 450, false, true); frame(o.after, W - aw + 60, ay, aw, 620, true); }
     } else {
       // no screen: a specimen of their style
       const sx = portrait ? P : 900, sy = portrait ? 520 : 150;
       T('Aa', sx - 8, sy + 260, F(HW, 300, S.heading), S.text);
       (S.swatches || []).slice(0, 5).forEach((col, i) => { c.beginPath(); c.arc(sx + 36 + i * 88, sy + 360, 34, 0, Math.PI * 2); c.fillStyle = col; c.fill(); c.strokeStyle = S.dark ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.08)'; c.lineWidth = 2; c.stroke(); });
-      c.font = F(600, 26, S.font); const bw = c.measureText('Ship it').width + 64; rr(sx, sy + 440, bw, 64, S.radius >= 99 ? 32 : Math.min(32, S.radius * 1.4)); c.fillStyle = S.accent; c.fill(); T('Ship it', sx + 32, sy + 481, F(600, 26, S.font), S.onAccent);
+      c.font = F(600, 26, S.font); const SHIP = t('card.ship'), bw = c.measureText(SHIP).width + 64; rr(sx, sy + 440, bw, 64, S.radius >= 99 ? 32 : Math.min(32, S.radius * 1.4)); c.fillStyle = S.accent; c.fill(); T(SHIP, sx + 32, sy + 481, F(600, 26, S.font), S.onAccent);
     }
     // Picker signs the corner, small
     const my = H - P + 6, mh = 30, mw = mh * 317 / 375;
     if (ok(o.mark)) c.drawImage(o.mark, P, my - mh + 8, mw, mh);
-    T('Kept in style by Picker', P + mw + 12, my, F(500, 19, S.font), S.muted);
+    T(BRAND, P + mw + 12, my, F(500, 19, S.font), S.muted);
   }
   // picks the most telling change: fewer kinds of value beats fewer places; big drops to small numbers win
   function pickHead(d) {
-    const V = { font: 'text sizes', spacing: 'spacing values', radius: 'corner sizes', color: 'colours', icon: 'icon sets' };
-    const P = { font: 'text sizes off the style', spacing: 'spacings off the style', radius: 'corners off the style', color: 'colours off the style', icon: 'icons off the style', all: 'places off the style' };
-    if (d.moment && d.moment.kind === 'streak') return { big: `${d.moment.days} days`, label: d.moment.checks ? `${d.moment.checks} checks, nothing off the style` : 'every check clean' };
-    if (d.moment && d.moment.kind === 'launch' && d.totals) { const b = Object.values(d.totals.before).reduce((a, x) => a + x, 0), a = Object.values(d.totals.after).reduce((a, x) => a + x, 0); return { from: b.toLocaleString('en'), to: a.toLocaleString('en'), label: 'places off the style, then and now' }; }
+    const V = (k) => t('v.' + k), P = (k) => t('p.' + k), N = (k) => t('nn.' + k);
+        if (d.moment && d.moment.kind === 'streak') return { big: t('hd.days', { n: d.moment.days || 0 }), label: d.moment.checks ? t('hd.checks', { n: d.moment.checks }) : t('hd.clean') };
+    if (d.moment && d.moment.kind === 'launch' && d.totals) { const b = Object.values(d.totals.before).reduce((a, x) => a + x, 0), a = Object.values(d.totals.after).reduce((a, x) => a + x, 0); return { from: nf(b), to: nf(a), label: t('hd.launch') }; }
     const cands = [];
     const VB = (d.variety && d.variety.before) || {}, VA = (d.variety && d.variety.after) || {};
-    for (const [k, b, a] of Object.keys(VB).map((k) => [k, VB[k], VA[k] || 0])) if (b >= 3 && a < b) cands.push({ k, s: (b / Math.max(1, a)) * (k === 'icon' ? 3 : 1.5), from: b, to: a, label: V[k] || k });
-    for (const k of Object.keys((d.totals || {}).before || {})) { const b = d.totals.before[k], a = d.totals.after[k] || 0; if (b >= 5 && a < b) cands.push({ k, s: b / Math.max(1, a), from: b, to: a, label: P[k] || k }); }
+    for (const [k, b, a] of Object.keys(VB).map((k) => [k, VB[k], VA[k] || 0])) if (b >= 3 && a < b) cands.push({ k, s: (b / Math.max(1, a)) * (k === 'icon' ? 3 : 1.5), from: b, to: a, label: V(k) });
+    for (const k of Object.keys((d.totals || {}).before || {})) { const b = d.totals.before[k], a = d.totals.after[k] || 0; if (b >= 5 && a < b) cands.push({ k, s: b / Math.max(1, a), from: b, to: a, label: P(k) }); }
     cands.sort((x, y) => y.s - x.s); const h = cands[0];
-    const N = { font: 'Text sizes', spacing: 'Spacing', radius: 'Corners', color: 'Colours', icon: 'Icon sets' };
-    const more = cands.slice(1).filter((x, i, a) => a.findIndex((y) => y.k === x.k) === i && x.k !== (h && h.k)).map((x) => [N[x.k] || x.k, x.from, x.to]);
-    return h ? { from: String(h.from), to: String(h.to), label: h.label, more } : { big: 'In style', label: 'every screen, one style' };
+        const more = cands.slice(1).filter((x, i, a) => a.findIndex((y) => y.k === x.k) === i && x.k !== (h && h.k)).map((x) => [N(x.k), nf(x.from), nf(x.to)]);
+    return h ? { from: nf(h.from), to: nf(h.to), label: h.label, more } : { big: t('hd.instyle'), label: t('hd.onestyle') };
   }
   
   // the user's own fonts, served by local Picker; redraw once they are in
@@ -581,13 +842,12 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   // share poster: one composition for the report and the timeline, drawn on this computer
   function poster(c, W, H, o) { // o: { portrait, before, after, path:[n], facts, mark, star, shot, SERIF, SANS, alt, altCap }
     const P = o.portrait ? 88 : 96, INK = '#2A1F18', MUTED = '#6B5E52', FAINT = '#B9AEA2', RULE = '#E9E2D8', SANS = o.SANS, SERIF = o.SERIF;
-    const nf = (v) => Number(v).toLocaleString('en');
-    const T = (t, x, y, f, col, al = 'left', ls = '0px') => { c.font = f; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'alphabetic'; c.letterSpacing = ls; c.fillText(t, x, y); const w = c.measureText(t).width; c.letterSpacing = '0px'; return w; };
+        const T = (t, x, y, f, col, al = 'left', ls = '0px') => { c.font = f; c.fillStyle = col; c.textAlign = al; c.textBaseline = 'alphabetic'; c.letterSpacing = ls; c.fillText(t, x, y); const w = c.measureText(t).width; c.letterSpacing = '0px'; return w; };
     c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, W, H);
     const good = o.before != null && o.after != null && o.before > o.after;
     const focal = good ? o.after : o.alt;
     // eyebrow + headline
-    T('MY PROJECT', P, P + 18, `600 19px ${SANS}`, '#B23A2B', 'left', '4px');
+    T(t('po.eb'), P, P + 18, `600 19px ${SANS}`, '#B23A2B', 'left', LANG === 'zh' ? '2px' : '4px');
     const hy = o.portrait ? P + 136 : P + 148;
     T('Kept in style.', P - 4, hy, `italic 400 ${o.portrait ? 96 : 104}px ${SERIF}`, INK);
     if (o.facts) T(o.facts, o.portrait ? P : W - P, o.portrait ? hy + 56 : P + 18, `500 ${o.portrait ? 24 : 21}px ${SANS}`, MUTED, o.portrait ? 'left' : 'right', '.5px');
@@ -603,7 +863,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     if (o.star.complete) c.drawImage(o.star, P - 8 + fw + fpx * .04, fy - fpx * .74, fpx * .24, fpx * .24);
     // caption: what the number is, and the path it took
     const cx = o.portrait ? P : P + fw + fpx * .34, cy = o.portrait ? fy + 72 : fy - 54;
-    T(good ? 'places off the style' : o.altCap, cx, cy, `400 ${o.portrait ? 30 : 28}px ${SANS}`, MUTED);
+    T(good ? t('po.cap') : o.altCap, cx, cy, `400 ${o.portrait ? 30 : 28}px ${SANS}`, MUTED);
     if (good) { const path = (o.path && o.path.length > 1 ? o.path : [o.before, o.after]).slice(-5); let x = cx; const py = cy + (o.portrait ? 58 : 52), f = `500 ${o.portrait ? 42 : 40}px ${SERIF}`;
       path.forEach((v, i) => { const last = i === path.length - 1; x += T(nf(v), x, py, f, last ? INK : FAINT); if (!last) x += T('  →  ', x, py - 4, `400 ${o.portrait ? 26 : 24}px ${SANS}`, FAINT); }); }
     // footer: the full mark (stone + seal), then the name
@@ -615,22 +875,22 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   // share card: drawn on this computer, nothing is uploaded
   const sbtn = $('#share');
   if (sbtn) {
-    const KL = { font: 'Text sizes', spacing: 'Spacing', radius: 'Corners', color: 'Colours', icon: 'Icons' };
+    const KL = Object.fromEntries(KINDS.map((k) => [k, t('kinds.' + k)]));
     const rows = T ? KINDS.filter((k) => T.before[k] || T.after[k]).map((k) => [KL[k], T.before[k] || 0, T.after[k] || 0]) : KINDS.filter((k) => byKind[k]).map((k) => [KL[k], byKind[k], 0]);
     const hasScr = screens.length > 0;
     const SH = d.style && d.style.bg ? { style: d.style, variety: d.variety || null, moment: d.moment || { kind: 'first' } } : null;
-    const dlg = document.createElement('dialog'); dlg.className = 'sh'; dlg.setAttribute('aria-label', 'Share result');
-    dlg.innerHTML = `<button class="x" type="button" aria-label="Close">×</button><div class="in"><div class="pv"><canvas id="card" aria-label="Share card preview"></canvas></div><div class="side"><h2>Share result</h2>
-      <div><p class="lbl">Size</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="p45">Portrait · 4:5</button></div></div>
-      ${hasScr ? (SH && screens[0].beforeData ? `<label class="ck"><input type="checkbox" id="withScr"><span>Add your before and after<small>Your own screens make the card yours. Off until you turn it on.</small></span></label>` : `<label class="ck"><input type="checkbox" id="withScr"><span>Add a screen<small>Your own screen, after Picker. Off by default.</small></span></label>`) : ''}
-      <p class="fine">Only numbers by default, no code. The image is made on this computer and never uploaded.</p>
-      <div class="acts"><button type="button" class="p" id="save">Save image</button><button type="button" class="g" id="copy">Copy image</button></div>
-      <div><p class="lbl">Post to</p><div class="nets"><button type="button" data-n="x">X</button><button type="button" data-n="li">LinkedIn</button><button type="button" data-n="more" aria-expanded="false">More</button></div><div class="nets more" hidden><button type="button" data-n="bsky">Bluesky</button><button type="button" data-n="th">Threads</button></div><p class="fine tip">Opens the post with the image copied, ready to paste.</p></div>
-      <div class="bdg"><p class="lbl">README badge</p><div class="pre" aria-hidden="true"></div><div class="seg"><button type="button" aria-pressed="true" data-th="light">Light</button><button type="button" aria-pressed="false" data-th="dark">Dark</button></div><div class="seg"><button type="button" aria-pressed="true" data-f="md">Markdown</button><button type="button" aria-pressed="false" data-f="svg">SVG</button></div><code></code><p class="fine how"></p><div class="bacts"><button type="button" id="bcopy"><span>Copy</span></button><button type="button" id="bsave">Save SVG</button></div></div></div></div>`;
+    const dlg = document.createElement('dialog'); dlg.className = 'sh'; dlg.setAttribute('aria-label', t('share.result'));
+    dlg.innerHTML = `<button class="x" type="button" aria-label="${t('sh.close')}">×</button><div class="in"><div class="pv"><canvas id="card" aria-label="${t('sh.preview')}"></canvas></div><div class="side"><h2>${t('share.result')}</h2>
+      <div><p class="lbl">${t('sh.size')}</p><div class="seg" id="sz"><button type="button" aria-pressed="true" data-s="x">X · 16:9</button><button type="button" aria-pressed="false" data-s="p45">${t('sh.p45')}</button></div></div>
+      ${hasScr ? (SH && screens[0].beforeData ? `<label class="ck"><input type="checkbox" id="withScr"><span>${t('sh.addba')}<small>${t('sh.addba.sub')}</small></span></label>` : `<label class="ck"><input type="checkbox" id="withScr"><span>${t('sh.addone')}<small>${t('sh.addone.sub')}</small></span></label>`) : ''}
+      <p class="fine">${t('sh.fine')}</p>
+      <div class="acts"><button type="button" class="p" id="save">${t('sh.save')}</button><button type="button" class="g" id="copy">${t('sh.copy')}</button></div>
+      <div><p class="lbl">${t('sh.post')}</p><div class="nets"><button type="button" data-n="x">X</button><button type="button" data-n="li">LinkedIn</button><button type="button" data-n="more" aria-expanded="false">${t('sh.more')}</button></div><div class="nets more" hidden><button type="button" data-n="bsky">Bluesky</button><button type="button" data-n="th">Threads</button></div><p class="fine tip">${t('sh.tip')}</p></div>
+      <div class="bdg"><p class="lbl">${t('sh.badge')}</p><div class="pre" aria-hidden="true"></div><div class="seg"><button type="button" aria-pressed="true" data-th="light">${t('sh.light')}</button><button type="button" aria-pressed="false" data-th="dark">${t('sh.dark')}</button></div><div class="seg"><button type="button" aria-pressed="true" data-f="md">Markdown</button><button type="button" aria-pressed="false" data-f="svg">SVG</button></div><code></code><p class="fine how"></p><div class="bacts"><button type="button" id="bcopy"><span>${t('copy')}</span></button><button type="button" id="bsave">${t('sh.savesvg')}</button></div></div></div></div>`;
     document.body.appendChild(dlg);
     const cv = $('#card', dlg), ctx = cv.getContext('2d');
     let size = 'x', withScr = false;
-    const SERIF = '"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif', SANS = 'Inter,-apple-system,"Segoe UI",system-ui,sans-serif';
+    const SERIF = cjk('"Cormorant Garamond","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif SC",serif'), SANS = cjk('Inter,-apple-system,"Segoe UI",system-ui,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif');
     const markImg = new Image(); markImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARK);
     const starImg = new Image(); starImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(STAR.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" ').replace('currentColor', '#D9A637'));
     let shot = null, bshot = null; if (hasScr) { shot = new Image(); shot.onload = () => draw(); shot.src = screens[0].afterData || screens[0].after; if (SH && screens[0].beforeData) { bshot = new Image(); bshot.onload = () => draw(); bshot.src = screens[0].beforeData; } }
@@ -638,7 +898,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
     const txt = (t, x, y, font, color, align = 'left') => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(t, x, y); return ctx.measureText(t).width; };
     const bigNum = (x, y, px) => { // "108 → 11 ✦"
-      const b = SB.toLocaleString('en'), a = SA.toLocaleString('en');
+      const b = nf(SB), a = nf(SA);
       ctx.font = `500 ${px}px ${SERIF}`; const wb = ctx.measureText(b).width;
       txt(b, x, y, `500 ${px}px ${SERIF}`, '#BDB2A6'); ctx.fillStyle = '#BDB2A6'; ctx.fillRect(x - px * .03, y - px * .3, wb + px * .06, Math.max(3, px * .035));
       const ax = x + wb + px * .16; const wa = txt('→', ax, y - px * .08, `400 ${px * .5}px ${SANS}`, '#BDB2A6');
@@ -649,21 +909,21 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       txt(k, cx, cy, `500 ${26 * z}px ${SANS}`, '#6B5E52'); const w1 = txt(String(b), cx, cy + 62 * z, `500 ${52 * z}px ${SERIF}`, '#BDB2A6'); const w2 = txt('→', cx + w1 + 14 * z, cy + 54 * z, `400 ${26 * z}px ${SANS}`, '#BDB2A6'); txt(String(a), cx + w1 + 14 * z + w2 + 14 * z, cy + 62 * z, `500 ${52 * z}px ${SERIF}`, '#2A1F18'); });
     const foot = (x, y, w) => { ctx.fillStyle = '#ECE6DC'; ctx.fillRect(x, y - 52, w, 2);
       const mh = 56, mw = mh * 317 / 375; if (markImg.complete) ctx.drawImage(markImg, x, y - 18 + 6 - mh + 22, mw, mh);
-      txt('Kept in style by Picker', x + mw + 16, y + 4, `600 26px ${SANS}`, '#2A1F18'); txt('lineandstoneco.com/picker', x + w, y + 4, `400 24px ${SANS}`, '#6B5E52', 'right'); };
+      txt(BRAND, x + mw + 16, y + 4, `600 26px ${SANS}`, '#2A1F18'); txt('lineandstoneco.com/picker', x + w, y + 4, `400 24px ${SANS}`, '#6B5E52', 'right'); };
     const shotBox = (x, y, w, h) => { ctx.save(); rr(x, y, w, h, 24); ctx.fillStyle = '#F6F3EE'; ctx.fill(); ctx.clip(); if (shot && shot.complete && shot.naturalWidth) { const s = w / shot.naturalWidth; ctx.drawImage(shot, x, y, w, shot.naturalHeight * s); } ctx.restore(); ctx.save(); rr(x, y, w, h, 24); ctx.strokeStyle = '#ECE6DC'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); };
     function draw() {
       const X = size === 'x'; const W = X ? 1600 : 1080, H = X ? 900 : 1350; cv.width = W; cv.height = H;
-      const ch = rows.filter(([, b, a]) => b !== a).slice(0, 3).map(([k, b, a]) => `${k} ${b} → ${a}`).join('   ·   ');
+      const ch = rows.filter(([, b, a]) => b !== a).slice(0, 3).map(([k, b, a]) => `${k} ${nf(b)} → ${nf(a)}`).join('   ·   ');
       if (SH) { const head = pickHead({ variety: SH.variety, totals: T, moment: SH.moment }); styleCard(ctx, W, H, { style: SH.style, moment: SH.moment, head, before: withScr ? bshot : null, after: withScr ? shot : null, mark: markImg }); return; }
-      poster(ctx, W, H, { portrait: !X, before: SB, after: SA, path: [SB, SA], facts: ch, mark: markImg, star: starImg, shot: withScr ? shot : null, SERIF, SANS, alt: C.fixed || 0, altCap: 'places brought into style' });
+      poster(ctx, W, H, { portrait: !X, before: SB, after: SA, path: [SB, SA], facts: ch, mark: markImg, star: starImg, shot: withScr ? shot : null, SERIF, SANS, alt: C.fixed || 0, altCap: t('po.alt') });
     }
     [markImg, starImg].forEach((im) => im.onload = () => draw());
     $$('#sz button', dlg).forEach((b) => b.addEventListener('click', () => { size = b.dataset.s; $$('#sz button', dlg).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }));
     const ws = $('#withScr', dlg); if (ws) ws.addEventListener('change', () => { withScr = ws.checked; draw(); });
     const blob = () => new Promise((res, rej) => { try { cv.toBlob((b) => b ? res(b) : rej(new Error('blank')), 'image/png'); } catch (e) { rej(e); } });
     const say = (btn, t) => { const o = btn.textContent; btn.textContent = t; setTimeout(() => btn.textContent = o, 2600); };
-    $('#save', dlg).addEventListener('click', async (e) => { try { const b = await blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `picker-result-${size === 'x' ? '16x9' : '4x5'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch { say(e.target, 'Right-click the image to save it'); } });
-    $('#copy', dlg).addEventListener('click', async (e) => { try { const b = await blob(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); say(e.target, 'Copied'); } catch { say(e.target, 'Right-click the image to copy it'); } });
+    $('#save', dlg).addEventListener('click', async (e) => { try { const b = await blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `picker-result-${size === 'x' ? '16x9' : '4x5'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); } catch { say(e.target, t('sh.rclick.save')); } });
+    $('#copy', dlg).addEventListener('click', async (e) => { try { const b = await blob(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); say(e.target, t('copied')); } catch { say(e.target, t('sh.rclick.copy')); } });
     $('.x', dlg).addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     sbtn.addEventListener('click', () => { draw(); dlg.showModal(); });
