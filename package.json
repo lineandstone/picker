@@ -1,6 +1,6 @@
 {
   "name": "@lineandstone/icons-mcp",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Picker by LINE & STONE: keeps the icons in your AI-built UI in one style. Scans your project locally and unifies Lucide, Heroicons, Tabler, Phosphor, Feather, Material and LINE & STONE icons to the library you choose. Built for AI workflows.",
   "type": "module",
   "bin": { "lineandstone-icons-mcp": "bin/server.js" },
