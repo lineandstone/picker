@@ -1,0 +1,31 @@
+# Watches the Picker server. If it fails twice in a row, this run fails (GitHub emails the repo owner)
+# and an issue labelled "server-down" is opened; it is closed again by the first healthy run.
+name: Server health
+on:
+  schedule: [{ cron: '*/10 * * * *' }]
+  workflow_dispatch:
+permissions: { issues: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check picker-api
+        id: h
+        run: |
+          ok=0
+          for i in 1 2; do
+            if curl -fsS --max-time 15 https://picker-api.lineandstoneco.com/v1/health | grep -q '"ok":true'; then ok=1; break; fi
+            sleep 60
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+      - name: Open or close the alert issue
+        uses: actions/github-script@v7
+        env: { OK: '${{ steps.h.outputs.ok }}' }
+        with:
+          script: |
+            const ok = process.env.OK === '1';
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, labels: 'server-down', state: 'open' });
+            if (!ok && !open.length) await github.rest.issues.create({ ...context.repo, title: 'Picker server is not answering', labels: ['server-down'], body: 'The health check failed twice in a row at ' + new Date().toISOString() + '. Clients keep checking with the rules saved on each computer; updates and sign-ins pause until it is back.' });
+            if (ok) for (const i of open) { await github.rest.issues.createComment({ ...context.repo, issue_number: i.number, body: 'Back at ' + new Date().toISOString() + '.' }); await github.rest.issues.update({ ...context.repo, issue_number: i.number, state: 'closed' }); }
+            if (!ok) core.setFailed('picker-api health check failed');
