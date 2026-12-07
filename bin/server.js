@@ -152,7 +152,7 @@ async function call(name, a = {}) {
       // the style page opens through Picker on this computer, so its Save and Fix buttons work
       if (r && r.preview) try { const root = resolve(a.path || process.cwd()), u = await live(root, pathToFileURL(join(root, r.preview)).href, 'preview.html'); r.preview_url = u; r.next = `Give the user this link to the style page: ${u} . ` + (r.next || ''); } catch {}
       return r; }
-    case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} return r; } catch { return OFFLINE; }
+    case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} if (r && !r.error && !prev) r = { ...r, wrote: 'Picker keeps this in .picker/ and a short "Project style" section in CLAUDE.md and AGENTS.md; nothing else in the project. To take it all out: npx -y @lineandstone/icons-mcp uninstall', wroteNext: 'Tell the user the wrote line once, in one sentence.' }; return r; } catch { return OFFLINE; }
     case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
@@ -279,6 +279,7 @@ async function handle(msg) {
 }
 
 if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
+if (process.argv[2] === 'uninstall') { const { uninstall } = await import('./uninstall.js'); uninstall(process.argv[3]); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the end-of-task hook (Claude Code, Codex, Cursor, Gemini CLI, Devin/Windsurf, VS Code Copilot). Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.

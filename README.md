@@ -50,6 +50,10 @@ If you stop paying, nothing is taken away: your project style (`.picker/STYLE.md
 
 `setup` also adds an end-of-task hook (`npx -y @lineandstone/icons-mcp check`) in the apps that have one: Claude Code, Codex, Cursor, Gemini CLI, Windsurf / Devin and VS Code (Copilot). The check then runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Codex asks you once to approve it (`/hooks`). In apps without hooks (Cline, Claude Desktop) the assistant calls the check itself. To turn it off, remove the line from the app's hook file (`~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/settings.json`, `~/.config/devin/config.json`, `~/.copilot/hooks/picker.json`).
 
+## Uninstall
+
+`npx -y @lineandstone/icons-mcp uninstall [project folder]` takes Picker off this computer: its server entry and end-of-task check in every AI app (files Picker created are deleted; in shared files only Picker's lines go), and its settings folder. Given a project folder (or run inside one), it also removes `.picker/` and the "Project style (kept by Picker)" section from CLAUDE.md, AGENTS.md and GEMINI.md. Nothing else is touched; a test checks that home and project end up byte-for-byte as they were before setup.
+
 ## Licences
 
 Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result. The names "Picker" and "LINE & STONE" and the logo are trademarks and are not covered by the MIT licence (see TRADEMARKS.md).

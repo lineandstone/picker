@@ -106,5 +106,6 @@ export async function setup(arg) {
   console.log('');
   if (done.length) console.log(`Done. Restart ${done.join(', ')}, then ask your assistant for an icon, e.g. "add a pause button to each agent card".`);
   else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
+  console.log('Picker changed only the files listed above (a .bak copy of each file that was already there). To take Picker off again: npx -y @lineandstone/icons-mcp uninstall');
   console.log('Icons by LINE & STONE · https://lineandstoneco.com');
 }
