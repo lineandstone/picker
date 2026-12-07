@@ -207,7 +207,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 @media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
 .fixbar[hidden],.fixbar .cf[hidden]{display:none!important}
 
-.ra button.rule{font-weight:500;margin-right:4px;display:inline-flex;align-items:center;gap:6px}.ra .pt{font:600 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.04em;background:#F3E7C4;color:#6B4E12;border-radius:4px;padding:3px 5px}.ra button[data-a=keep]{min-width:56px}.ra button[data-a=change],.ra .ph{min-width:72px;display:inline-block}.ra .ph{height:1px}
+.pvw{color:var(--muted);font-size:13px}.ra button.rule{font-weight:500;margin-right:4px;display:inline-flex;align-items:center;gap:6px}.ra .pt{font:600 9.5px/1 Inter,sans-serif;font-style:normal;letter-spacing:.04em;background:#F3E7C4;color:#6B4E12;border-radius:4px;padding:3px 5px}.ra button[data-a=keep]{min-width:56px}.ra button[data-a=change],.ra .ph{min-width:72px;display:inline-block}.ra .ph{height:1px}
 .pat > summary .cnt{min-width:112px;text-align:right}
 @media (max-width:560px){.ra .ph{display:none}.pat > summary .cnt{min-width:0}}
 .ra{min-width:134px;justify-content:flex-end}@media (max-width:560px){.ra{min-width:0;justify-content:flex-start}}
@@ -265,7 +265,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'hero.planned': { one: '<b>{n} change planned.</b> Your assistant is making it now. This page fills in when it’s done.', other: '<b>{n} changes planned.</b> Your assistant is making them now. This page fills in when it’s done.' },
       'hero.inprogress': 'In progress',
       'hero.preview': { one: '<b>Preview: Picker Pro would fix {n} place.</b> ', other: '<b>Preview: Picker Pro would fix {n} places.</b> ' },
-      'hero.previewnote': 'Nothing in your code has changed. Fix them all in one step with Picker Pro.',
+      'hero.previewnote': 'Nothing in your code has changed. Fix them all in one step with Picker Pro.', 'preview.row': 'would match your style with Pro',
       'hero.follow': { one: '<b>{n} place now follows your style.</b>', other: '<b>{n} places now follow your style.</b>' },
       'hero.notyet': { one: '<b>{n} place doesn’t follow your style yet.</b>', other: '<b>{n} places don’t follow your style yet.</b>' },
       'hero.all': '<b>Everything follows your style.</b>',
@@ -391,7 +391,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'hero.planned': '<b>计划改 {n} 处。</b>你的助手正在修改，改完后这里会补全。',
       'hero.inprogress': '进行中',
       'hero.preview': '<b>预览：用 Picker Pro 可以一次改好 {n} 处。</b>',
-      'hero.previewnote': '你的代码一处都没有改。升级 Picker Pro 后一键全部改好。',
+      'hero.previewnote': '你的代码一处都没有改。升级 Picker Pro 后一键全部改好。', 'preview.row': 'Pro 会改成符合你的风格',
       'hero.follow': '<b>{n} 处已符合你的风格。</b>',
       'hero.notyet': '<b>{n} 处还不符合你的风格。</b>',
       'hero.all': '<b>全部符合你的风格。</b>',
@@ -574,7 +574,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const first = (['fixed', 'review', 'kept'].map((id) => tabs.find((t) => t[0] === id && t[2])).find(Boolean) || tabs[0])[0];
   const fileGroups = (list) => { const m = new Map(); for (const x of list) { if (!m.has(x.file)) m.set(x.file, []); m.get(x.file).push(x); } return [...m]; };
   const mk = (code, a, b) => { let s = esc(code); for (const v of [a, b]) if (v) { const e = esc(v); const i = s.indexOf(e); if (i > -1) { s = s.slice(0, i) + '<mark>' + e + '</mark>' + s.slice(i + e.length); break; } } return s; };
-  const fixRow = (c) => `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? t('line', { n: String(c.line) }) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? t('details') : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">${t('undo.this')}</button><span>${t('undo.now')}</span></p>` : ''}</div>` : ''}</li>`;
+  const fixRow = (c) => d.preview ? `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false" disabled><i class="dot"></i><span class="ln">${c.line ? t('line', { n: String(c.line) }) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span><span class="pvw">${t('preview.row')}</span></span></button></li>` : `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? t('line', { n: String(c.line) }) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? t('details') : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">${t('undo.this')}</button><span>${t('undo.now')}</span></p>` : ''}</div>` : ''}</li>`;
   const PRO = d.plan === 'pro' || d.plan === 'team';
   const ruleBtn = (k) => k === 'radius' ? '' : `<button type="button" class="rule" data-a="rule">${t('rule')}${PRO ? '' : '<i class="pt">Pro</i>'}</button>`;
   const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}">${ruleBtn(c.kind)}<button type="button" data-a="keep">${t('leave')}</button>${c.suggest ? `<button type="button" class="pri" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}</div>`;
