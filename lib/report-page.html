@@ -256,7 +256,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'grp.kept-apart': 'Set apart', 'grp.kept-apart.d': 'Close to a style colour, but used for something else.',
       'grp.no-match': 'No close match', 'grp.no-match.d': 'Nothing in your style is near enough, so it stays.',
       'grp.yours': 'Left by you', 'grp.yours.d': 'You chose to leave these as they are.',
-      'tool.unify_icons': 'Icons unified', 'tool.unify_tokens': 'Style unified', 'tool.fix_style': 'Fixed to your style', 'tool.check_ui': 'Checked against your style',
+      'tool.unify_icons': 'Icons unified', 'tool.unify_tokens': 'Style unified', 'tool.fix_style': 'Fixed to your style', 'tool.fix_preview': 'Fix preview', 'tool.check_ui': 'Checked against your style',
       'n.place': { one: '{n} place', other: '{n} places' }, 'n.change': { one: '{n} change', other: '{n} changes' },
       'n.file': { one: '{n} file', other: '{n} files' }, 'n.value': { one: '{n} value', other: '{n} values' },
       'n.day': { one: '{n} day', other: '{n} days' }, 'n.check': { one: '{n} check', other: '{n} checks' },
@@ -384,7 +384,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'grp.kept-apart': '另作他用', 'grp.kept-apart.d': '和风格里的颜色接近，但用途不同。',
       'grp.no-match': '没有相近的值', 'grp.no-match.d': '风格里没有足够接近的值，所以不改。',
       'grp.yours': '你选了不改', 'grp.yours.d': '这些是你选择保持原样的。',
-      'tool.unify_icons': '图标已统一', 'tool.unify_tokens': '风格已统一', 'tool.fix_style': '已按你的风格修复', 'tool.check_ui': '已按你的风格检查',
+      'tool.unify_icons': '图标已统一', 'tool.unify_tokens': '风格已统一', 'tool.fix_style': '已按你的风格修复', 'tool.fix_preview': '修复预览', 'tool.check_ui': '已按你的风格检查',
       'n.place': '{n} 处', 'n.change': '{n} 处改动', 'n.file': '{n} 个文件', 'n.value': '{n} 个值',
       'n.day': '{n} 天', 'n.check': '{n} 次检查', 'n.stylevalue': '{n} 个风格值',
       'dot': '。', 'line': '第 {n} 行', 'at.line': ' · 第 {n} 行', 'more.n': '，还有 {n} 处',
@@ -527,7 +527,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const when = isNaN(at) ? '' : at.toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   // hero
-  let eyebrow = TOOL[d.tool] || t('title.report'), big, lead, note = '';
+  let eyebrow = d.preview ? t('tool.fix_preview') : TOOL[d.tool] || t('title.report'), big, lead, note = '';
   const main = fixed.length ? fixed : review;
   if (d.preview && fixed.length) { big = C.fixed; lead = t('hero.preview', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.previewnote')}</p>`; }
   else if (!d.applied && fixed.length) { big = C.fixed; lead = t('hero.planned', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.inprogress')}</p>`; }
