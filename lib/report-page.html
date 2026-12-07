@@ -207,7 +207,7 @@ dialog.sh::backdrop{background:rgba(23,17,13,.55);backdrop-filter:blur(4px)}
 @media (max-width:560px){.pat > summary{flex-wrap:wrap}.pat > summary .ra{width:100%;padding-left:26px}.row.wf > button{grid-template-columns:10px minmax(0,1fr) auto}.row.wf .ln{grid-column:2/-1}}
 .fixbar[hidden],.fixbar .cf[hidden]{display:none!important}
 
-.ra button[data-a=keep]{min-width:56px}.ra button[data-a=change],.ra .ph{min-width:72px;display:inline-block}.ra .ph{height:1px}
+.ra button[data-a=rule]{border:0;background:none;text-decoration:underline;text-underline-offset:3px;padding:0 4px;color:var(--muted);font-weight:500}.ra button[data-a=keep]{min-width:56px}.ra button[data-a=change],.ra .ph{min-width:72px;display:inline-block}.ra .ph{height:1px}
 .pat > summary .cnt{min-width:112px;text-align:right}
 @media (max-width:560px){.ra .ph{display:none}.pat > summary .cnt{min-width:0}}
 .ra{min-width:134px;justify-content:flex-end}@media (max-width:560px){.ra{min-width:0;justify-content:flex-start}}
@@ -296,7 +296,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'scr.title': 'Your screens', 'scr.after': '{name}, after', 'scr.before': '{name}, before', 'before': 'Before', 'after': 'After',
       'tab.unified': 'Unified', 'tab.planned': 'Planned', 'tab.kept': 'Left on purpose', 'tab.review': 'Worth a look', 'tab.none': '{name} · none',
       'details': 'Details', 'code': 'Code', 'undo.this': 'Undo this change', 'undo.now': 'Takes effect right away.',
-      'leave': 'Leave', 'fix': 'Fix', 'undo': 'Undo', 'notinstyle': 'not in your style',
+      'leave': 'Leave', 'fix': 'Fix', 'rule': 'Make it the rule', 'rule.t': 'Add this value to your project style, so every AI uses it from now on (Pro)', 'st.ruled': 'Part of your style now', 'undo': 'Undo', 'notinstyle': 'not in your style',
       'cap': 'Showing the first {n}. Every change is in <code>.picker/CHANGES.md</code>.',
       'kept.none': 'Nothing left on purpose.', 'show': 'Show', 'all': 'All',
       'empty.fixed': 'Nothing needed changing.', 'empty.review': 'Nothing to look at.',
@@ -419,7 +419,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'scr.title': '你的画面', 'scr.after': '{name}，改后', 'scr.before': '{name}，改前', 'before': '改前', 'after': '改后',
       'tab.unified': '已统一', 'tab.planned': '计划中', 'tab.kept': '特意保留', 'tab.review': '值得看一眼', 'tab.none': '{name} · 无',
       'details': '详情', 'code': '代码', 'undo.this': '撤销这处改动', 'undo.now': '立即生效。',
-      'leave': '不改', 'fix': '修复', 'undo': '撤销', 'notinstyle': '不在你的风格里',
+      'leave': '不改', 'fix': '修复', 'rule': '定为规则', 'rule.t': '把这个数值加进项目风格，以后所有 AI 都照它做（Pro）', 'st.ruled': '已定为项目规则', 'undo': '撤销', 'notinstyle': '不在你的风格里',
       'cap': '只显示前 {n} 处。全部改动记在 <code>.picker/CHANGES.md</code>。',
       'kept.none': '没有特意保留的。', 'show': '显示', 'all': '全部',
       'empty.fixed': '没有需要改的。', 'empty.review': '没有要看的。',
@@ -576,7 +576,7 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   const mk = (code, a, b) => { let s = esc(code); for (const v of [a, b]) if (v) { const e = esc(v); const i = s.indexOf(e); if (i > -1) { s = s.slice(0, i) + '<mark>' + e + '</mark>' + s.slice(i + e.length); break; } } return s; };
   const fixRow = (c) => `<li class="row k-${esc(c.kind)}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${c.line ? t('line', { n: String(c.line) }) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.from, 'old')}<span class="arrow">→</span>${val(c.to, 'new')}</span><span class="more">${c.before || c.after || d.applied ? t('details') : ''}</span></button>${c.before || c.after || d.applied ? `<div class="code">${c.before ? `<pre class="d">${mk(c.before, c.from)}</pre>` : ''}${c.after ? `<pre class="a">${mk(c.after, c.to)}</pre>` : ''}${d.applied ? `<p class="undo" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.from || '')}"><button type="button" data-a="undo">${t('undo.this')}</button><span>${t('undo.now')}</span></p>` : ''}</div>` : ''}</li>`;
   const PRO = d.plan === 'pro' || d.plan === 'team';
-  const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}"><button type="button" data-a="keep">${t('leave')}</button>${c.suggest ? `<button type="button" class="pri" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}</div>`;
+  const raHtml = (c) => `<div class="ra" data-file="${esc(c.file)}" data-line="${c.line || ''}" data-kind="${esc(c.kind)}" data-value="${esc(c.value)}" data-to="${esc(c.suggest || '')}">${c.kind !== 'radius' ? `<button type="button" data-a="rule" title="${t('rule.t')}">${t('rule')}</button>` : ''}<button type="button" data-a="keep">${t('leave')}</button>${c.suggest ? `<button type="button" class="pri" data-a="change">${t('fix')}</button>` : '<span class="ph"></span>'}</div>`;
   const revRow = (c, wf) => `<li class="row has-ra k-${esc(c.kind)}${wf ? ' wf' : ''}" data-k="${esc(c.kind)}"><button type="button" aria-expanded="false"><i class="dot"></i><span class="ln">${wf ? `<b>${esc(c.file.split('/').pop())}</b> ` : ''}${c.line ? (wf ? String(c.line) : t('line', { n: String(c.line) })) : ''}</span><span class="ch"><span class="k">${KIND[c.kind] || esc(c.kind)}</span>${val(c.value, c.suggest ? 'old' : 'new')}${c.suggest ? `<span class="arrow">→</span>${val(c.suggest, 'new')}` : `<span class="k">${t('notinstyle')}</span>`}</span><span class="more">${c.code ? t('code') : ''}</span></button>${raHtml(c)}${c.code ? `<div class="code"><pre class="c">${mk(c.code, c.value)}</pre></div>` : ''}</li>`;
   const LIMIT = 400;
   const byPattern = (list) => { const m = new Map(); for (const c of list) { const k = `${c.kind}|${String(c.value).toLowerCase()}|${c.suggest || ''}`; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
@@ -653,8 +653,10 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
     let j;
     if (a === 'revert') j = await call('/undo', box.dataset.undo ? { undo_id: box.dataset.undo, key: key(box) } : { file: box.dataset.file, line: Number(box.dataset.line) || null, key: key(box) });
     else if (a === 'undo') j = await call('/undo', { file: box.dataset.file, line: Number(box.dataset.line) || null, key: key(box) });
+    else if (a === 'rule') j = await call('/rule', { file: box.dataset.file, line: Number(box.dataset.line) || null, kind: box.dataset.kind, value: box.dataset.value });
     else j = await call('/decide', { file: box.dataset.file, line: Number(box.dataset.line) || null, kind: box.dataset.kind, value: box.dataset.value, choice: a });
     $$('button', box).forEach((x) => x.disabled = false);
+    if (j.ok && a === 'rule') { box.innerHTML = `<span class="ok">✓ ${t('st.ruled')}</span>`; return; }
     if (j.ok) { if (a === 'revert') unmark(box); else mark(box, j); return; }
     if (j.error === 'pro') rowNote(box, `<a href="${esc(j.url || 'https://lineandstoneco.com/picker/pricing/')}" target="_blank" rel="noopener">${t('pro.link')}</a>`);
     else if (j.error === 'ask-assistant' && j.say) { try { await navigator.clipboard.writeText(j.say); rowNote(box, t('say.copied')); } catch { rowNote(box, t('say.say', { say: esc(j.say) })); } }
