@@ -67,6 +67,7 @@ const TOOLS = [
 const LANG = { type: 'string', description: 'The language the user writes to you in, as a code like "en" or "zh". Picker writes its pages and files (before/after page, STYLE.md, CHANGES.md) in it.' };
 for (const t of TOOLS) if (t.inputSchema.properties && t.inputSchema.properties.path) t.inputSchema.properties.lang = LANG;
 
+const BUY_URL = 'https://lineandstoneco.com/picker/?utm_source=picker&utm_medium=tool';
 const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a Claude Code hook), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 const instructions = (client) => [
@@ -163,11 +164,13 @@ async function call(name, a = {}) {
       return { ...(eng && eng.version ? { engine: eng.version } : {}), plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
+      // (pack-gift-ended: the code works, but the 3 months of Pro that came with a pack are over)
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
       setLicence(a.code);
       const r = await post('/v1/status', {}, V);
       if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
       if (r.licence === 'team-full') return { summary: `This Team licence is already used on ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats; computers unused for 30 days free their place automatically.` };
+      if (r.licence === 'pack-gift-ended') return { summary: `This LINE & STONE pack code is saved. The 3 months of Picker Pro that came with it ended on ${String(r.ended || '').slice(0, 10)}, so Picker stays on Free: checking is free, fixing needs Pro.`, buy: BUY_URL };
       if (r.licence === 'too-many-computers') return { summary: 'This licence code is already active on 3 computers, the most Pro allows.' };
       if (r.plan) { config().plan = r.plan; }
       return { summary: r.error ? 'Licence code saved on this computer; it will be checked next time Picker is online.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
@@ -191,6 +194,8 @@ async function handle(msg) {
       let r = await call(params.name, params.arguments || {});
       // clicks on the before/after page since the last call, so the assistant does not work from an old picture
       const fromPage = takeNotes(); if (fromPage.length) r = { ...r, fromPage };
+      // Pro or Team ended on this computer (subscription stopped, pack gift over): say so once, so Free is not a surprise
+      const ended = config().planEnded; if (ended && !ended.told && r && typeof r === 'object') { r = { ...r, planNote: `Picker ${ended.from === 'team' ? 'Team' : 'Pro'} has ended on this computer, so Picker is on Free now: checking stays free, fixing needs Pro again. Renew: ${BUY_URL}`, planNext: 'Tell the user the planNote once, in one line.' }; ended.told = true; save(); }
       return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: params.name === 'check_ui' ? [asText(r), ...(r.fromPage || [])].join('\n') : JSON.stringify(r) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
     }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + method } };
