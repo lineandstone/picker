@@ -36,8 +36,8 @@ Full policy: https://lineandstoneco.com/legal/privacy/#picker
 ## Plans
 
 - **Free**: search and insert icons, scan and check icons, colours and spacing without limits. Picker shows what is out of style; fixing it is Pro.
-- **Pro**: remembers your project style and checks and fixes every change against it: icons, colours, spacing, corners and font sizes. Any library, up to 3 computers.
-- **Team**: 3 seats or more, 2 computers per seat, one shared project style. You get one licence code per seat; the whole team can use any of them, they all count together. Computers unused for 30 days free their place automatically.
+- **Pro**: remembers your project style and checks and fixes every change against it: icons, colours, spacing, corners and font sizes. Any library, up to 3 computers. A computer unused for 30 days frees its place by itself; to free one now, ask your assistant to list your Picker computers and remove one.
+- **Team**: 3 seats or more, 2 computers per seat, one shared project style. You get one licence code per seat; the whole team can use any of them, they all count together. To bring in a teammate, ask your assistant for a **Picker team invite** and send them the message it gives you (the licence code itself never needs to be shared). Ask it to list the team's computers to see who uses it, or remove one. Computers unused for 30 days free their place automatically.
 
 Licence code: tell your assistant once ("activate Picker, my licence code is …"), or enter it in the Claude Desktop extension settings.
 
@@ -45,7 +45,7 @@ Licence code: tell your assistant once ("activate Picker, my licence code is …
 
 `search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `undo` (puts back Picker's latest change), `check_ui` (once per finished task, checks what changed since the last commit against the project style: icons, colours, spacing, corners, font sizes; answers "OK" when all is fine and never repeats itself), `set_style`, `picker_status`, `picker_activate`.
 
-In Claude Code, `setup` also adds a Stop hook (`npx -y @lineandstone/icons-mcp check`), so the check runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Remove it from `~/.claude/settings.json` to turn it off.
+`setup` also adds an end-of-task hook (`npx -y @lineandstone/icons-mcp check`) in the apps that have one: Claude Code, Codex, Cursor, Gemini CLI, Windsurf / Devin and VS Code (Copilot). The check then runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Codex asks you once to approve it (`/hooks`). In apps without hooks (Cline, Claude Desktop) the assistant calls the check itself. To turn it off, remove the line from the app's hook file (`~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/settings.json`, `~/.config/devin/config.json`, `~/.copilot/hooks/picker.json`).
 
 ## Licences
 

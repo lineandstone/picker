@@ -59,8 +59,10 @@ const TOOLS = [
   { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
     inputSchema: { type: 'object', properties: { kit: { type: 'string', description: 'Kit id from propose_style\'s recommended list' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } }, required: ['kit'] } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code on this computer so they are never asked again. Call it when the user gives you their code.',
+  { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code, or a Team invite code (pkt-...), on this computer so they are never asked again. Call it when the user gives you their code.',
     inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
+  { name: 'picker_team', description: 'Pro and Team: list the computers using this plan, name this computer, or remove one to free its place (computers unused for 30 days free theirs by themselves). Team: make an invite code for teammates (instead of sharing the licence code), or end all invites. Use when the user asks who is on the team, to invite or remove someone, or when a computer is over the limit.',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'invite', 'remove', 'name', 'end_invites'], description: 'Default list' }, id: { type: 'string', description: 'For remove: the computer id from list' }, name: { type: 'string', description: 'For name: what to call this computer, e.g. "Mia\'s laptop"' }, confirm: { type: 'boolean', description: 'remove and end_invites: first call without confirm, ask the user, then call again with confirm: true' } } } },
 ];
 
 // the conversation's language, so the pages and files Picker writes for people match it (remembered per project)
@@ -166,19 +168,39 @@ async function call(name, a = {}) {
       const r = await post('/v1/status', {}, V);
       const st = await getStyle(resolve(process.cwd()), V);
       const eng = await engine(V).catch(() => null);
-      return { ...(eng && eng.version ? { engine: eng.version } : {}), plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.seats ? { team: `${r.computers} of ${r.limit} computers in use (${r.seats} seats)` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or the team can add seats.` } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
+      return { ...(eng && eng.version ? { engine: eng.version } : {}), plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.limit ? { computers: `${r.computers} of ${r.limit} computers in use${r.seats ? ` (${r.seats} seats)` : ''}` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or remove one with picker_team, or the team can add seats.` } : {}), ...(r.licence === 'removed' ? { summary: 'This computer was removed from the plan. Give Picker the licence code (or a new team invite) again to use it here.' } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
       // (pack-gift-ended: the code works, but the 3 months of Pro that came with a pack are over)
       if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
-      setLicence(a.code);
-      const r = await post('/v1/status', {}, V);
+      const invited = /^pkt-/i.test(String(a.code).trim());
+      setLicence(invited ? String(a.code).trim().toLowerCase() : a.code);
+      const r = await post('/v1/status', {}, V, { 'x-picker-activate': '1' });
+      if (r.licence === 'invite-ended') return { summary: 'This team invite has ended. Ask the team owner for a new one.' };
       if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
-      if (r.licence === 'team-full') return { summary: `This Team licence is already used on ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats; computers unused for 30 days free their place automatically.` };
+      if (r.licence === 'team-full') return { summary: `This team already uses ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats or remove a computer (picker_team); computers unused for 30 days free their place automatically.` };
       if (r.licence === 'pack-gift-ended') return { summary: `This LINE & STONE pack code is saved. The 3 months of Picker Pro that came with it ended on ${String(r.ended || '').slice(0, 10)}, so Picker stays on Free: checking is free, fixing needs Pro.`, buy: BUY_URL };
-      if (r.licence === 'too-many-computers') return { summary: 'This licence code is already active on 3 computers, the most Pro allows.' };
+      if (r.licence === 'too-many-computers') return { summary: `This licence code is already used on ${r.limit || 3} computers, the most Pro allows. Remove one you no longer use (picker_team, run on any computer that already uses it), or wait: a computer unused for 30 days frees its place by itself.` };
       if (r.plan) { config().plan = r.plan; }
-      return { summary: r.error ? 'Licence code saved on this computer; it will be checked next time Picker is online.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
+      if (r.error) return { summary: 'Licence code saved on this computer; it will be checked next time Picker is online.' };
+      if (r.via === 'icon-pack') return { summary: `Activated: Picker Pro, a gift with your LINE & STONE pack, until ${String(r.expires).slice(0, 10)} (3 months from the purchase). Your icons stay yours after that; checking stays free.` };
+      return { summary: invited && r.plan === 'team' ? 'Joined the team: Picker uses the team\'s style here. You will not be asked again.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
+    }
+    case 'picker_team': {
+      const act = a.action || 'list';
+      if (act === 'invite' || act === 'end_invites') {
+        if (act === 'end_invites' && !a.confirm) return { ask: 'End every invite? Teammates who joined with one stop using the team until they get a new invite. Licence-code computers are not affected.' };
+        const r = await post('/v1/invite', act === 'end_invites' ? { action: 'reset' } : {}, V);
+        if (r.error) return { summary: r.message || r.error };
+        if (act === 'end_invites') return { summary: `Ended ${r.ended} invite${r.ended === 1 ? '' : 's'}.` };
+        return { summary: `Invite ready (${r.computers} of ${r.limit} computers in use). Give the user this message to send to teammates, as it is:`,
+          message: `Join our Picker team: 1) run  npx -y @lineandstone/icons-mcp setup  2) restart your AI app and tell it: "Activate Picker with ${r.invite}". Picker then keeps your UI in our team's style.` };
+      }
+      if (act === 'remove' && !a.confirm) return { ask: `Remove computer ${a.id} from this plan? It stops using Pro/Team until its user activates again.` };
+      const r = await post('/v1/computers', act === 'remove' ? { action: 'remove', id: a.id } : act === 'name' ? { action: 'name', name: a.name } : {}, V);
+      if (r.error) return { summary: r.message || r.error };
+      const rows = r.computers.map((c) => `${c.id}  ${c.name || 'unnamed'}${c.you ? ' (this computer)' : ''}  last used ${c.seen}`);
+      return { summary: `${r.plan === 'team' ? 'Team' : 'Pro'}: ${r.computers.length} of ${r.limit} computers${r.seats ? ` (${r.seats} seats)` : ''}. Unused for 30 days frees a place by itself.`, computers: rows };
     }
   }
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
