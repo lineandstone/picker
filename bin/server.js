@@ -3,7 +3,7 @@
 // Keeps the icons in an AI-built UI in one style. The project scan runs on this computer;
 // only icon names, library ids, the licence code and an install id go to the Picker server.
 import '../lib/proxy.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
@@ -14,7 +14,7 @@ import { resolve } from 'node:path';
 import { config, save, licence, setLicence, project, setProject } from '../lib/config.js';
 import { post } from '../lib/api.js';
 import { checkUi, asText } from '../lib/checkui.js';
-import { writeReport, fromIcons, openReport, newRun } from '../lib/report.js';
+import { writeReport, fromIcons, openReport, newRun, openUrl } from '../lib/report.js';
 import { startLive, liveUrl, register, idle, hold } from '../lib/live.js';
 import { actions, takeNotes } from '../lib/actions.js';
 import { captureBefore, captureAfter, captureNow } from '../lib/screens.js';
@@ -59,10 +59,10 @@ const TOOLS = [
   { name: 'preview_kit', description: 'Let the user try a recommended style kit on their own running screens, view only: Picker writes a temporary stylesheet that re-points the project\'s colour variables; you show the running app with it added in the browser, then remove it. Never add it to the project code.',
     inputSchema: { type: 'object', properties: { kit: { type: 'string', description: 'Kit id from propose_style\'s recommended list' }, path: { type: 'string', description: 'Project folder. Default: the current working directory' } }, required: ['kit'] } },
   { name: 'picker_status', description: 'Show the Picker plan (Free / Pro / Team), whether the licence code works, and whether the LINE & STONE full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'picker_activate', description: 'Save the user\'s Picker or LINE & STONE licence code, or a Team invite code (pkt-...), on this computer so they are never asked again. Call it when the user gives you their code.',
-    inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'The licence code exactly as the user gave it' } }, required: ['code'] } },
-  { name: 'picker_team', description: 'Pro and Team: list the computers using this plan, name this computer, or remove one to free its place (computers unused for 30 days free theirs by themselves). Team: make an invite code for teammates (instead of sharing the licence code), or end all invites. Use when the user asks who is on the team, to invite or remove someone, or when a computer is over the limit.',
-    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'invite', 'remove', 'name', 'end_invites'], description: 'Default list' }, id: { type: 'string', description: 'For remove: the computer id from list' }, name: { type: 'string', description: 'For name: what to call this computer, e.g. "Mia\'s laptop"' }, confirm: { type: 'boolean', description: 'remove and end_invites: first call without confirm, ask the user, then call again with confirm: true' } } } },
+  { name: 'picker_activate', description: 'Activate Picker Pro or Team on this computer. Without a code (the usual way, e.g. the user says "activate Picker" or just bought it): Picker opens a page in their browser, they click Confirm, done. With a code: when the user pastes a licence code or a Team invite (pkt-...) instead.',
+    inputSchema: { type: 'object', properties: { code: { type: 'string', description: 'Only if the user gave one: the licence code or invite exactly as given' } } } },
+  { name: 'picker_team', description: 'Pro and Team: list the computers using this plan, name this computer, or remove one to free its place (computers unused for 30 days free theirs by themselves). Team: make an invite link for teammates (they open it and click Confirm; the licence code is never shared), or end all invites. Use when the user asks who is on the team, to invite or remove someone, or when a computer is over the limit.',
+    inputSchema: { type: 'object', properties: { action: { type: 'string', enum: ['list', 'invite', 'remove', 'name', 'end_invites'], description: 'Default list' }, id: { type: 'string', description: 'For remove: the computer id from list' }, name: { type: 'string', description: 'For name: what to call this computer, e.g. "Mia\'s laptop"' }, in_project: { type: 'boolean', description: 'For invite: also write the link to .picker/team.md so teammates who open the project see it. Only for private repositories.' }, path: { type: 'string', description: 'Project folder for in_project. Default: the current working directory' }, confirm: { type: 'boolean', description: 'remove and end_invites: first call without confirm, ask the user, then call again with confirm: true' } } } },
 ];
 
 // the conversation's language, so the pages and files Picker writes for people match it (remembered per project)
@@ -70,8 +70,8 @@ const LANG = { type: 'string', description: 'The language the user writes to you
 for (const t of TOOLS) if (t.inputSchema.properties && t.inputSchema.properties.path) t.inputSchema.properties.lang = LANG;
 
 const BUY_URL = 'https://lineandstoneco.com/picker/?utm_source=picker&utm_medium=tool';
-const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
-const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a hook in this app), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+const CHECK_TOOL = 'CHECK: in a project with no .picker folder yet, call check_ui once at the start (a one-line first look). When you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a hook in this app), so do not call check_ui unless the user asks, except once at the start in a project with no .picker folder (a first look). If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
 // Apps with an end-of-task hook (setup adds it; the first time it runs, Picker remembers that app has it).
 // The MCP client name tells which app is asking, so only that app is told not to call check_ui itself.
 const HOOK_CLIENTS = { 'claude-code': /claude-code/i, codex: /codex/i, cursor: /cursor/i, gemini: /gemini/i, devin: /devin|windsurf|cascade/i, copilot: /visual studio code|vscode|copilot/i };
@@ -83,7 +83,7 @@ const instructions = (client) => [
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   hookedHere(client) ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
-  'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
+  'When the user wants to activate Picker (or says they bought it), call picker_activate without a code: they confirm in the browser. If they paste a licence code or invite, pass it. Never repeat a code back in chat.',
   'Language: Picker answers you in English; always tell the user in the language they write to you in. Pass lang (e.g. "zh", "en") on your first Picker call in a project and whenever the user switches language, so the pages and files Picker writes match.',
 ].join(' ');
 
@@ -154,7 +154,15 @@ async function call(name, a = {}) {
     case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
-    case 'fix_style': try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
+    case 'fix_style': if ((config().plan || 'free') === 'free') try {
+      // Free: see the result first (the before/after page and the numbers); applying it needs Pro. No file is written.
+      const e = await engine(V), root = resolve(a.path || process.cwd()), r = e.fixStyle({ ...a, preview: true });
+      if (!r.report) return r;
+      const w = writeReport(root, { tool: 'fix_style', report: r.report, plan: 'free', applied: false, preview: true, rid: newRun() });
+      return { summary: r.summary, beforeAfter: w ? await live(root, w.url) : undefined, upgrade: 'Fixing them all takes one step with Picker Pro.', buy: BUY_URL, next: 'Tell the user the summary and the before/after link in one line, then the upgrade line once. Do not make these changes by hand.' };
+    } catch { return OFFLINE; }
+    // Pro / Team
+    try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
     case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
     case 'check_ui': { const app = a.app ? appOf(a) : null; if (a.launch) try { const root = resolve(a.path || process.cwd()); moment(root, { launch: true }); writePage(root); } catch {}
@@ -171,20 +179,18 @@ async function call(name, a = {}) {
       return { ...(eng && eng.version ? { engine: eng.version } : {}), plan: r.plan || config().plan || 'free', style: describe(st.spec), ...(r.via === 'icon-pack' ? { gift: `Picker Pro from your LINE & STONE pack until ${String(r.expires).slice(0, 10)}` } : {}), licence: licence() ? (r.licence || 'saved') : 'none', ...(r.limit ? { computers: `${r.computers} of ${r.limit} computers in use${r.seats ? ` (${r.seats} seats)` : ''}` } : {}), ...(r.licence === 'team-full' ? { summary: `This Team licence is already used on ${r.computers} computers (${r.seats} seats allow ${r.limit}). Computers unused for 30 days free their place automatically, or remove one with picker_team, or the team can add seats.` } : {}), ...(r.licence === 'removed' ? { summary: 'This computer was removed from the plan. Give Picker the licence code (or a new team invite) again to use it here.' } : {}), fullSet: unlockInfo().unlocked, ...(r.error ? { server: r.error } : {}) };
     }
     case 'picker_activate': {
-      // (pack-gift-ended: the code works, but the 3 months of Pro that came with a pack are over)
-      if (!a.code || String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
-      const invited = /^pkt-/i.test(String(a.code).trim());
-      setLicence(invited ? String(a.code).trim().toLowerCase() : a.code);
-      const r = await post('/v1/status', {}, V, { 'x-picker-activate': '1' });
-      if (r.licence === 'invite-ended') return { summary: 'This team invite has ended. Ask the team owner for a new one.' };
-      if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
-      if (r.licence === 'team-full') return { summary: `This team already uses ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats or remove a computer (picker_team); computers unused for 30 days free their place automatically.` };
-      if (r.licence === 'pack-gift-ended') return { summary: `This LINE & STONE pack code is saved. The 3 months of Picker Pro that came with it ended on ${String(r.ended || '').slice(0, 10)}, so Picker stays on Free: checking is free, fixing needs Pro.`, buy: BUY_URL };
-      if (r.licence === 'too-many-computers') return { summary: `This licence code is already used on ${r.limit || 3} computers, the most Pro allows. Remove one you no longer use (picker_team, run on any computer that already uses it), or wait: a computer unused for 30 days frees its place by itself.` };
-      if (r.plan) { config().plan = r.plan; }
-      if (r.error) return { summary: 'Licence code saved on this computer; it will be checked next time Picker is online.' };
-      if (r.via === 'icon-pack') return { summary: `Activated: Picker Pro, a gift with your LINE & STONE pack, until ${String(r.expires).slice(0, 10)} (3 months from the purchase). Your icons stay yours after that; checking stays free.` };
-      return { summary: invited && r.plan === 'team' ? 'Joined the team: Picker uses the team\'s style here. You will not be asked again.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
+      if (!a.code) {
+        // like `gh auth login`: a short code, a page in the browser, one click on Confirm
+        const st = await post('/v1/device/start', {}, V);
+        if (!st.device_code) return { summary: 'Could not reach the Picker server. Try again when online, or paste the licence code from the purchase email.' };
+        openUrl(st.url);
+        const got = await pollDevice(st, Number(process.env.PICKER_DEVICE_WAIT ?? 40e3)); // (tests set it to 0)
+        if (got) return activated(got.code);
+        pollDevice(st, st.expires_in * 1000).then((g) => g && activated(g.code)).catch(() => {}); // finish by itself if they confirm later
+        return { summary: `Picker opened a page in the browser: click Confirm there (code ${st.user_code}). If no page opened: ${st.url}`, next: 'Tell the user this in one line. When they say they confirmed, call picker_status. They can also paste the licence code from the purchase email instead.' };
+      }
+      if (String(a.code).trim().length < 6) return { error: 'That does not look like a licence code.' };
+      return activated(String(a.code).trim());
     }
     case 'picker_team': {
       const act = a.action || 'list';
@@ -193,8 +199,15 @@ async function call(name, a = {}) {
         const r = await post('/v1/invite', act === 'end_invites' ? { action: 'reset' } : {}, V);
         if (r.error) return { summary: r.message || r.error };
         if (act === 'end_invites') return { summary: `Ended ${r.ended} invite${r.ended === 1 ? '' : 's'}.` };
-        return { summary: `Invite ready (${r.computers} of ${r.limit} computers in use). Give the user this message to send to teammates, as it is:`,
-          message: `Join our Picker team: 1) run  npx -y @lineandstone/icons-mcp setup  2) restart your AI app and tell it: "Activate Picker with ${r.invite}". Picker then keeps your UI in our team's style.` };
+        const link = `https://lineandstoneco.com/picker/join/#${r.invite}`;
+        if (a.in_project) {
+          // committed with the project, so a teammate who opens it is offered the link once (only for private repos)
+          const root = resolve(a.path || process.cwd()), dir = join(root, '.picker');
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, 'team.md'), `# Picker team\n\nThis project keeps one UI style for the whole team (STYLE.md). To join the team on your computer, open:\n\n${link}\n\nKeep this file out of public repositories: anyone with the link can join until the team ends its invites.\n`);
+        }
+        return { summary: `Invite link ready (${r.computers} of ${r.limit} computers in use). Give the user this link to send to teammates: ${link}${a.in_project ? ' It is also in .picker/team.md, so teammates who open this project see it once.' : ''}`,
+          next: a.in_project ? 'Tell the user in one line.' : 'Tell the user in one line. Offer once to also put the link in the project (.picker/team.md) so teammates who open it see it, only if the repository is private; on yes call picker_team with action invite and in_project: true.' };
       }
       if (act === 'remove' && !a.confirm) return { ask: `Remove computer ${a.id} from this plan? It stops using Pro/Team until its user activates again.` };
       const r = await post('/v1/computers', act === 'remove' ? { action: 'remove', id: a.id } : act === 'name' ? { action: 'name', name: a.name } : {}, V);
@@ -204,6 +217,32 @@ async function call(name, a = {}) {
     }
   }
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
+}
+
+async function pollDevice(st, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, (st.interval || 2) * 1000));
+    const r = await post('/v1/device/poll', { device_code: st.device_code }, V);
+    if (r.status === 'approved' && r.code) return r;
+    if (r.status === 'expired') return null;
+  }
+  return null;
+}
+async function activated(code) {
+  // (pack-gift-ended: the code works, but the 3 months of Pro that came with a pack are over)
+  const invited = /^pkt-/i.test(code);
+  setLicence(invited ? code.toLowerCase() : code);
+  const r = await post('/v1/status', {}, V, { 'x-picker-activate': '1' });
+  if (r.licence === 'invite-ended') return { summary: 'This team invite has ended. Ask the team owner for a new one.' };
+  if (r.licence === 'invalid') return { summary: 'This licence code was not accepted. Check it against the purchase email.' };
+  if (r.licence === 'team-full') return { summary: `This team already uses ${r.computers} computers, the most its ${r.seats} seats allow. Ask the team owner to add seats or remove a computer (picker_team); computers unused for 30 days free their place automatically.` };
+  if (r.licence === 'pack-gift-ended') return { summary: `This LINE & STONE pack code is saved. The 3 months of Picker Pro that came with it ended on ${String(r.ended || '').slice(0, 10)}, so Picker stays on Free: checking is free, fixing needs Pro.`, buy: BUY_URL };
+  if (r.licence === 'too-many-computers') return { summary: `This licence code is already used on ${r.limit || 3} computers, the most Pro allows. Remove one you no longer use (picker_team, run on any computer that already uses it), or wait: a computer unused for 30 days frees its place by itself.` };
+  if (r.plan) { config().plan = r.plan; save(); }
+  if (r.error) return { summary: 'Licence code saved on this computer; it will be checked next time Picker is online.' };
+  if (r.via === 'icon-pack') return { summary: `Activated: Picker Pro, a gift with your LINE & STONE pack, until ${String(r.expires).slice(0, 10)} (3 months from the purchase). Your icons stay yours after that; checking stays free.` };
+  return { summary: invited && r.plan === 'team' ? 'Joined the team: Picker uses the team\'s style here. You will not be asked again.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
 }
 
 const SUPPORTED = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -222,7 +261,14 @@ async function handle(msg) {
       // clicks on the before/after page since the last call, so the assistant does not work from an old picture
       const fromPage = takeNotes(); if (fromPage.length) r = { ...r, fromPage };
       // Pro or Team ended on this computer (subscription stopped, pack gift over): say so once, so Free is not a surprise
-      const ended = config().planEnded; if (ended && !ended.told && r && typeof r === 'object') { r = { ...r, planNote: `Picker ${ended.from === 'team' ? 'Team' : 'Pro'} has ended on this computer, so Picker is on Free now: checking stays free, fixing needs Pro again. Renew: ${BUY_URL}`, planNext: 'Tell the user the planNote once, in one line.' }; ended.told = true; save(); }
+      // once a week, one line on what Picker did here (results only, never how it works)
+      const wk = config().weekly; if (wk && r && typeof r === 'object' && !r.error && Date.now() - Date.parse(wk.since) >= 7 * 864e5) {
+        const learned = config().week && config().week.learned;
+        const parts = [wk.caught ? `caught ${wk.caught} place${wk.caught === 1 ? '' : 's'} off your style` : null, learned ? `now recognises ${learned} more icons` : null].filter(Boolean);
+        if (parts.length) r = { ...r, weekNote: `This week Picker ${parts.join(' and ')}.`, weekNext: 'Tell the user the weekNote once, in one line.' };
+        config().weekly = { since: new Date().toISOString().slice(0, 10), caught: 0, sigs: [] }; save();
+      }
+      const ended = config().planEnded; if (ended && !ended.told && r && typeof r === 'object') { r = { ...r, planNote: `Picker ${ended.from === 'team' ? 'Team' : 'Pro'} has ended on this computer, so Picker is on Free now: checking stays free, fixing needs Pro again. Your project style (.picker/STYLE.md) and the rules Picker wrote for your AI stay yours and keep working. Renew: ${BUY_URL}`, planNext: 'Tell the user the planNote once, in one line.' }; ended.told = true; save(); }
       return { jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: params.name === 'check_ui' ? [asText(r), ...(r.fromPage || [])].join('\n') : JSON.stringify(r) }], structuredContent: r, isError: !!r.error && r.error !== 'limit' } };
     }
     return { jsonrpc: '2.0', id, error: { code: -32601, message: 'Method not found: ' + method } };
@@ -253,8 +299,9 @@ if (process.argv[2] === 'check') {
   const root = resolve(input.cwd || (Array.isArray(input.workspace_roots) && input.workspace_roots[0]) || process.env.DEVIN_PROJECT_DIR || process.env.GEMINI_PROJECT_DIR || process.env.CURSOR_PROJECT_DIR || process.cwd());
   if (host && !hooked().includes(host)) { config().hooks = [...new Set([...(config().hooks || []), host])]; save(); }
   const { changedFiles } = await import('../lib/checkui.js');
+  const { isFirstLook } = await import('../lib/checkui.js');
   const files = changedFiles(root);
-  if (!files || !files.length) process.exit(0); // no Git or no UI change: nothing to do
+  if ((!files || !files.length) && !isFirstLook(root)) process.exit(0); // no Git or no UI change: nothing to do (unless it is Picker's first look here)
   const r = await checkUi({ path: root, files, auto: true }, V).catch(() => null);
   if (!r || r.repeat || (r.ok && !r.ask && !r.team)) process.exit(0);
   const out = hookReply(host, 'Picker: ' + asText(r));

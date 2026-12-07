@@ -20,9 +20,10 @@ assert.match(init.result.instructions, /call check_ui once/);
 const names = (await rpc('tools/list', {})).result.tools.map((t) => t.name);
 assert.ok(names.includes('check_ui') && !names.includes('check_icons') && !names.includes('check_tokens') && !names.includes('check_style'));
 
+// first look: one line on the whole project, then the one question
+const look = await text(); console.log(look.split('\n')[0]); assert.match(look, /^First look at this project: icons from/); assert.match(look, /remember this project's style/);
 assert.equal(await text(), 'OK: no UI files changed.');
 writeFileSync(join(proj, 'src/Clean.tsx'), "import { Search } from 'lucide-react';\nexport const C = () => <Search size={16} />;\n");
-const first = await text(); assert.match(first, /remember this project's style/); assert.ok(!/^OK/.test(first), 'ask without a bare OK');
 assert.equal(await text(), 'OK');
 copyFileSync(join(FIX, 'NewOrder.jsx.txt'), join(proj, 'src/NewOrder.jsx'));
 const slips = await text(); console.log(slips.split('\n').length, 'lines,', slips.length, 'chars');
@@ -58,5 +59,19 @@ for (const [app, input, extraEnv, ok] of shapes) {
   const again = spawnSync(process.execPath, [SERVER, 'check'], { env: e, input: JSON.stringify({ ...input, loop_count: 1, stop_hook_active: true }), encoding: 'utf8' });
   assert.equal(again.status, 0, app + ' never loops'); assert.equal(again.stdout + again.stderr, '');
   git('clean -qfd');
+}
+// once a week: one line on what Picker did (places caught, icons it now recognises), then the counter starts again
+{
+  const cfgDir = mkdtempSync(join(tmpdir(), 'cfg-')), e = { ...env, PICKER_CONFIG_DIR: cfgDir };
+  const old = new Date(Date.now() - 8 * 864e5).toISOString().slice(0, 10);
+  writeFileSync(join(cfgDir, 'config.json'), JSON.stringify({ installId: '00000000-0000-4000-8000-0000000000aa', weekly: { since: old, caught: 12, sigs: [] }, week: { date: old, learned: 36 } }));
+  const q = spawn(process.execPath, [SERVER], { env: e, cwd: proj }); let b = '', n = 0; const w = new Map();
+  q.stdout.on('data', (d) => { b += d; let i; while ((i = b.indexOf('\n')) >= 0) { const m = JSON.parse(b.slice(0, i)); b = b.slice(i + 1); w.get(m.id)?.(m); } });
+  const call = (method, params) => new Promise((r) => { const k = ++n; w.set(k, r); q.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: k, method, params }) + '\n'); });
+  await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
+  const one = await call('tools/call', { name: 'picker_status', arguments: {} });
+  assert.match(one.result.structuredContent.weekNote, /^This week Picker caught 12 places off your style and now recognises \d+ more icons\.$/);
+  const two = await call('tools/call', { name: 'picker_status', arguments: {} }); assert.equal(two.result.structuredContent.weekNote, undefined, 'once a week');
+  q.kill();
 }
 console.log('checkui OK');

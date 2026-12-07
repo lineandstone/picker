@@ -264,6 +264,8 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'dot': '.', 'line': 'line {n}', 'at.line': ' · line {n}', 'more.n': ' and {n} more',
       'hero.planned': { one: '<b>{n} change planned.</b> Your assistant is making it now. This page fills in when it’s done.', other: '<b>{n} changes planned.</b> Your assistant is making them now. This page fills in when it’s done.' },
       'hero.inprogress': 'In progress',
+      'hero.preview': { one: '<b>Preview: Picker Pro would fix {n} place.</b> ', other: '<b>Preview: Picker Pro would fix {n} places.</b> ' },
+      'hero.previewnote': 'Nothing in your code has changed. Fix them all in one step with Picker Pro.',
       'hero.follow': { one: '<b>{n} place now follows your style.</b>', other: '<b>{n} places now follow your style.</b>' },
       'hero.notyet': { one: '<b>{n} place doesn’t follow your style yet.</b>', other: '<b>{n} places don’t follow your style yet.</b>' },
       'hero.all': '<b>Everything follows your style.</b>',
@@ -388,6 +390,8 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
       'dot': '。', 'line': '第 {n} 行', 'at.line': ' · 第 {n} 行', 'more.n': '，还有 {n} 处',
       'hero.planned': '<b>计划改 {n} 处。</b>你的助手正在修改，改完后这里会补全。',
       'hero.inprogress': '进行中',
+      'hero.preview': '<b>预览：用 Picker Pro 可以一次改好 {n} 处。</b>',
+      'hero.previewnote': '你的代码一处都没有改。升级 Picker Pro 后一键全部改好。',
       'hero.follow': '<b>{n} 处已符合你的风格。</b>',
       'hero.notyet': '<b>{n} 处还不符合你的风格。</b>',
       'hero.all': '<b>全部符合你的风格。</b>',
@@ -525,14 +529,16 @@ const PICKER_REPORT = /*PICKER_REPORT*/null;
   // hero
   let eyebrow = TOOL[d.tool] || t('title.report'), big, lead, note = '';
   const main = fixed.length ? fixed : review;
-  if (!d.applied && fixed.length) { big = C.fixed; lead = t('hero.planned', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.inprogress')}</p>`; }
+  if (d.preview && fixed.length) { big = C.fixed; lead = t('hero.preview', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.previewnote')}</p>`; }
+  else if (!d.applied && fixed.length) { big = C.fixed; lead = t('hero.planned', { n: C.fixed }); note = `<p class="note"><i></i>${t('hero.inprogress')}</p>`; }
   else if (C.fixed) { big = C.fixed; lead = t('hero.follow', { n: C.fixed }) + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : '') + (C.review ? t('hero.look', { n: C.review }) : ''); }
   else if (C.review) { big = C.review; lead = t('hero.notyet', { n: C.review }) + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : ''); }
   else { big = 0; lead = t('hero.all') + (keptPlaces ? t('hero.kept', { n: keptPlaces }) : ''); }
   const T = d.totals && d.totals.before ? d.totals : null;
   const sum = (o) => Object.values(o || {}).reduce((n, v) => n + v, 0);
   let bigHtml = null;
-  if (T && d.applied && sum(T.before) > sum(T.after)) { const tb = sum(T.before), ta = sum(T.after); bigHtml = `<s>${nf(tb)}</s><span class="to">→</span>${nf(ta)}${STAR}`;
+  if (T && d.preview && sum(T.before) > sum(T.after)) { const tb = sum(T.before), ta = sum(T.after); bigHtml = `<s>${nf(tb)}</s><span class="to">→</span>${nf(ta)}`; }
+  else if (T && d.applied && sum(T.before) > sum(T.after)) { const tb = sum(T.before), ta = sum(T.after); bigHtml = `<s>${nf(tb)}</s><span class="to">→</span>${nf(ta)}${STAR}`;
     lead = t('hero.follow', { n: tb - ta }) + (ta ? t(keptPlaces ? 'hero.leftmix' : 'hero.leftlook', { n: ta }) : t('hero.none')); }
   const byKind = {}; for (const x of main) byKind[x.kind] = (byKind[x.kind] || 0) + 1;
   const maxK = Math.max(1, ...Object.values(byKind));
