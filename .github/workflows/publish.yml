@@ -8,6 +8,7 @@ name: Publish to npm
 on:
   release:
     types: [published]
+  workflow_dispatch:   # re-run a release from main (same tag rules); tag = v<package.json version>
 permissions:
   contents: write   # attach the Claude Desktop bundle to the release
   id-token: write   # npm trusted publishing
@@ -21,21 +22,26 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: Use an npm that supports trusted publishing
-        run: npm install -g npm@^11.5.1 && npm --version
+        run: npm install -g npm@^11.15.0 && npm --version
       - name: Tag must match package.json
         run: |
           V=$(node -p "require('./package.json').version")
-          T="${{ github.event.release.tag_name }}"
+          T="${{ github.event.release.tag_name }}"; [ -n "$T" ] || T="v$V"
           [ "$T" = "v$V" ] || { echo "Release tag $T does not match package.json version v$V"; exit 1; }
           case "$V" in *-*) [ "${{ github.event.release.prerelease }}" = "true" ] || { echo "$V is a beta: tick 'Set as a pre-release' so it goes to npm next, not latest"; exit 1; };; esac
       - name: Compatibility baseline (Icon Picker 0.3.0)
         run: mkdir -p .compat && cd .compat && npm pack @lineandstone/icons-mcp@0.3.0 --silent && tar xzf lineandstone-icons-mcp-0.3.0.tgz
       - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js
-      - name: Publish (pre-release -> next, release -> latest)
-        run: npm publish --access public --tag ${{ github.event.release.prerelease && 'next' || 'latest' }}
+      # The trusted publisher on npmjs.com only allows staged publishing: the version waits in
+      # npmjs.com -> Staged Packages until a maintainer approves it with 2FA.
+      - name: Stage on npm (pre-release or beta version -> next, release -> latest)
+        run: |
+          V=$(node -p "require('./package.json').version")
+          TAG=latest; case "$V" in *-*) TAG=next;; esac
+          npm stage publish --access public --provenance --tag "$TAG"
       - name: Build the Claude Desktop bundle and attach it to this release
         run: |
           python3 scripts/build-mcpb.py
-          gh release upload "${{ github.event.release.tag_name }}" dist/lineandstone-icons.mcpb --clobber
+          gh release upload "v$(node -p "require('./package.json').version")" dist/lineandstone-icons.mcpb --clobber
         env:
           GH_TOKEN: ${{ github.token }}
