@@ -2,6 +2,8 @@ name: Test
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  PICKER_INTERNAL: "1"   # our CI is not counted in usage stats
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -13,6 +15,11 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: ${{ matrix.node }}
+      - name: Cache the Icon Picker 0.3.0 tarball (our own runs should not count as npm downloads)
+        uses: actions/cache@v4
+        with:
+          path: .compat
+          key: compat-icons-mcp-0.3.0
       - name: Fetch Icon Picker 0.3.0 from npm (compatibility baseline)
-        run: mkdir -p .compat && cd .compat && npm pack @lineandstone/icons-mcp@0.3.0 --silent && tar xzf lineandstone-icons-mcp-0.3.0.tgz
+        run: mkdir -p .compat && cd .compat && { [ -f lineandstone-icons-mcp-0.3.0.tgz ] || npm pack @lineandstone/icons-mcp@0.3.0 --silent; } && tar xzf lineandstone-icons-mcp-0.3.0.tgz
       - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js

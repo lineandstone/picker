@@ -12,6 +12,8 @@ on:
 permissions:
   contents: write   # attach the Claude Desktop bundle to the release
   id-token: write   # npm trusted publishing
+env:
+  PICKER_INTERNAL: "1"   # our CI is not counted in usage stats
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -29,8 +31,13 @@ jobs:
           T="${{ github.event.release.tag_name }}"; [ -n "$T" ] || T="v$V"
           [ "$T" = "v$V" ] || { echo "Release tag $T does not match package.json version v$V"; exit 1; }
           case "$V" in *-*) [ "${{ github.event.release.prerelease }}" = "true" ] || { echo "$V is a beta: tick 'Set as a pre-release' so it goes to npm next, not latest"; exit 1; };; esac
+      - name: Cache the Icon Picker 0.3.0 tarball (our own runs should not count as npm downloads)
+        uses: actions/cache@v4
+        with:
+          path: .compat
+          key: compat-icons-mcp-0.3.0
       - name: Compatibility baseline (Icon Picker 0.3.0)
-        run: mkdir -p .compat && cd .compat && npm pack @lineandstone/icons-mcp@0.3.0 --silent && tar xzf lineandstone-icons-mcp-0.3.0.tgz
+        run: mkdir -p .compat && cd .compat && { [ -f lineandstone-icons-mcp-0.3.0.tgz ] || npm pack @lineandstone/icons-mcp@0.3.0 --silent; } && tar xzf lineandstone-icons-mcp-0.3.0.tgz
       - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js
       # The trusted publisher on npmjs.com only allows staged publishing: the version waits in
       # npmjs.com -> Staged Packages until a maintainer approves it with 2FA.
