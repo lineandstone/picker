@@ -5,7 +5,7 @@
 import '../lib/proxy.js';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
 import { engine, OFFLINE } from '../lib/engine.js';
@@ -117,7 +117,10 @@ function fixResult(e, a, open0, report, undoId) {
   return { result: { from: open0.filter((i) => i.suggest).length, to: after.filter((i) => i.suggest).length, fixed: report.fixed.length, files: new Set(report.fixed.map((c) => c.file)).size, left_as_is: (report.kept || []).filter((k) => k.group === 'yours').length, undo_id: undoId, failed } };
 }
 // The page's buttons act directly (lib/live.js): the link goes to Picker's own local address while Picker runs.
-const LIVE = actions({ engine: () => engine(V), fixAll: async (root) => { const r = await call('fix_style', { path: root, _page: true }); return { ...r, page: r.beforeAfter || null }; }, recheck: async (root) => (await call('check_style', { path: root })).beforeAfter || null });
+// "Save this style" on the style page: the same steps as confirm_style (one undo step, a timeline entry)
+const sjOf = (root) => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } };
+async function saveFromPage(root, b) { const e = await engine(V), prev = sjOf(root); begin(root, 'confirm_style'); let r; try { r = e.saveStyle({ path: root, keep: b.keep, asis: b.asis, corner: b.corner, kit: b.kit }); } finally { end('project style'); } if (r && r.ok) try { logStyle(root, prev, sjOf(root)); } catch {} return r; }
+const LIVE = actions({ engine: () => engine(V), save: saveFromPage, fixAll: async (root) => { const r = await call('fix_style', { path: root, _page: true }); return { ...r, page: r.beforeAfter || null }; }, recheck: async (root) => (await call('check_style', { path: root })).beforeAfter || null });
 async function live(root, fileUrl, page = 'report.html') {
   if (!fileUrl || process.env.PICKER_NO_LIVE) return fileUrl;
   if (!(await startLive(LIVE))) return fileUrl;
@@ -135,7 +138,10 @@ async function call(name, a = {}) {
     case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch { return OFFLINE; }
     case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch { return OFFLINE; }
     case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
-    case 'propose_style': try { return (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
+    case 'propose_style': { let r; try { r = (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
+      // the style page opens through Picker on this computer, so its Save and Fix buttons work
+      if (r && r.preview) try { const root = resolve(a.path || process.cwd()), u = await live(root, pathToFileURL(join(root, r.preview)).href, 'preview.html'); r.preview_url = u; r.next = `Give the user this link to the style page: ${u} . ` + (r.next || ''); } catch {}
+      return r; }
     case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} return r; } catch { return OFFLINE; }
     case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
