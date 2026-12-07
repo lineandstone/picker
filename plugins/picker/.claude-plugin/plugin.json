@@ -26,11 +26,5 @@
         "@lineandstone/icons-mcp"
       ]
     }
-  },
-  "network": {
-    "hosts": [
-      "picker-api.lineandstoneco.com",
-      "registry.npmjs.org"
-    ]
   }
 }
