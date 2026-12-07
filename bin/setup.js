@@ -12,6 +12,8 @@ const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
 const NAME = 'lineandstone-icons', PKG = '@lineandstone/icons-mcp';
 const appSupport = (...p) => (MAC ? join(HOME, 'Library', 'Application Support', ...p) : WIN ? join(APPDATA, ...p) : join(HOME, '.config', ...p));
 
+const WROTE = [];
+const tilde = (f) => (f.startsWith(HOME) ? '~' + f.slice(HOME.length) : f);
 function writeJson(file, mutate) {
   let data = {};
   if (existsSync(file)) {
@@ -21,6 +23,7 @@ function writeJson(file, mutate) {
   } else mkdirSync(dirname(file), { recursive: true });
   mutate(data);
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  WROTE.push(tilde(file));
   return 'added';
 }
 
@@ -44,7 +47,7 @@ export async function setup(arg) {
   // Downloads/Desktop are searched automatically, so newer downloads there are picked up without a fixed path.
   const auto = src && searchDirs(false).some((d) => src.path.startsWith(d + (WIN ? '\\' : '/')));
   const env = src && !auto ? { LS_ICONS_DIR: src.path } : undefined;
-  console.log(src ? `✓ Full set: ${src.owned.size} icons from ${src.path}` : '· No LINE & STONE download found yet, so the 100 free icons will be used.\n  Bought the full set? Put the download (.zip or folder) in Downloads; it unlocks automatically.');
+  console.log(src ? `✓ Full set: ${src.owned.size} icons from ${src.path}` : '· Icons: the 100 free LINE & STONE icons (a bought set in Downloads unlocks by itself).');
   console.log('');
 
   // 2. the apps
@@ -69,6 +72,7 @@ export async function setup(arg) {
     execFileSync('claude', ['--version'], sh);
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
     execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+    WROTE.push('~/.claude.json (claude mcp add)');
     // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
     const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => addHook(d, 'Stop', true));
     console.log(r === 'added' ? '✓ Claude Code (Picker checks each finished task by itself; quiet when all is fine)' : `✓ Claude Code · automatic check not added: ${r}`);
@@ -81,6 +85,7 @@ export async function setup(arg) {
     execFileSync('codex', ['--version'], sh);
     try { execFileSync('codex', ['mcp', 'remove', NAME], sh); } catch {}
     execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+    WROTE.push('~/.codex/config.toml (codex mcp add)');
     const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
     console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : `✓ Codex · automatic check not added: ${r}`);
     done.push('Codex');
@@ -104,8 +109,9 @@ export async function setup(arg) {
   }
 
   console.log('');
-  if (done.length) console.log(`Done. Restart ${done.join(', ')}, then ask your assistant for an icon, e.g. "add a pause button to each agent card".`);
+  if (WROTE.length) console.log(`Picker wrote only these files (a .bak copy of each one that was already there):\n${WROTE.map((f) => `  ${f}`).join('\n')}\n`);
+  if (done.length) console.log(`Done. Restart ${done.join(', ')}, open a project and say: "remember this project's style".`);
   else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
-  console.log('Picker changed only the files listed above (a .bak copy of each file that was already there). To take Picker off again: npx -y @lineandstone/icons-mcp uninstall');
-  console.log('Icons by LINE & STONE · https://lineandstoneco.com');
+  console.log('To take Picker off again, with nothing left behind: npx -y @lineandstone/icons-mcp uninstall');
+  console.log('Picker by LINE & STONE · https://lineandstoneco.com/picker/');
 }
