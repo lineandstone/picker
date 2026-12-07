@@ -1,6 +1,6 @@
 {
   "name": "@lineandstone/icons-mcp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Picker by LINE & STONE: keeps the UI your AI coding assistant writes in your project's own style: icon library, spacing, corners and text sizes. Runs locally. Built for AI workflows.",
   "type": "module",
   "bin": { "lineandstone-icons-mcp": "bin/server.js" },
