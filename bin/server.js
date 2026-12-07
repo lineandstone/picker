@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
-import { engine, OFFLINE, planNow } from '../lib/engine.js';
+import { engine, OFFLINE, offlineFor, planNow } from '../lib/engine.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
 import { config, save, licence, setLicence, project, setProject } from '../lib/config.js';
@@ -145,27 +145,27 @@ async function call(name, a = {}) {
     case 'map_icons': try { await engine(V); } catch { return { error: 'offline', summary: 'Picker could not reach its server to look up icon names. Nothing was changed.', fix: 'If the AI tool runs in a sandbox with limited internet (a cloud coding session), allow picker-api.lineandstoneco.com in its network settings.' }; } return mapIcons(a);
     case 'list_categories': return listCategories();
     case 'audit_icons': return audit(a);
-    case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch { return OFFLINE; }
-    case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch { return OFFLINE; }
-    case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch { return OFFLINE; }
-    case 'propose_style': { let r; try { r = (await engine(V)).proposeStyle(a); } catch { return OFFLINE; }
+    case 'audit_tokens': try { return (await engine(V)).auditTokens(a); } catch (e) { return offlineFor(e, OFFLINE); }
+    case 'unify_tokens': try { const e = await engine(V); return a.confirm ? await reported(a, 'unify_tokens', () => e.unifyTokens(a), { before: async () => [] }) : e.unifyTokens(a); } catch (e) { return offlineFor(e, OFFLINE); }
+    case 'check_tokens': try { return (await engine(V)).checkTokens(a); } catch (e) { return offlineFor(e, OFFLINE); }
+    case 'propose_style': { let r; try { r = (await engine(V)).proposeStyle(a); } catch (e) { return offlineFor(e, OFFLINE); }
       // the style page opens through Picker on this computer, so its Save and Fix buttons work
       if (r && r.preview) try { const root = resolve(a.path || process.cwd()), u = await live(root, pathToFileURL(join(root, r.preview)).href, 'preview.html'); r.preview_url = u; r.next = `Give the user this link to the style page: ${u} . ` + (r.next || ''); } catch {}
       return r; }
-    case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} if (r && !r.error && !prev) r = { ...r, wrote: 'Picker keeps this in .picker/ and a short "Project style" section in CLAUDE.md and AGENTS.md; nothing else in the project. To take it all out: npx -y @lineandstone/icons-mcp uninstall', wroteNext: 'Tell the user the wrote line once, in one sentence.' }; return r; } catch { return OFFLINE; }
+    case 'confirm_style': try { const e = await engine(V), root = resolve(a.path || process.cwd()), sj = () => { try { return JSON.parse(readFileSync(join(root, '.picker', 'style.json'), 'utf8')); } catch { return null; } }; const prev = sj(); begin(root, 'confirm_style'); let r; try { r = e.confirmStyle(a); } finally { end('project style'); } if (r && !r.error) try { logStyle(root, prev, sj()); } catch {} if (r && !r.error && !prev) r = { ...r, wrote: 'Picker keeps this in .picker/ and a short "Project style" section in CLAUDE.md and AGENTS.md; nothing else in the project. To take it all out: npx -y @lineandstone/icons-mcp uninstall', wroteNext: 'Tell the user the wrote line once, in one sentence.' }; return r; } catch (e) { return offlineFor(e, OFFLINE); }
     case 'undo': { const r = undo(a); if (a.confirm && r.files) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: r.files.length, files: r.files, ...(a.file ? { one: true } : {}) }); } catch {} if (a.confirm && /^Put back/.test(r.summary || '')) try { logEvent(resolve(a.path || process.cwd()), 'undo', { tool: 'undo', places: 1, files: [a.file], one: true }); } catch {} return r; }
-    case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
-    case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
-    case 'add_rule': try { const e = await engine(V), root = resolve(a.path || process.cwd()); begin(root, 'add_rule'); let r; try { r = e.addRule({ ...a, path: root }); } finally { end(r && r.ok ? `made ${a.value} part of the project style` : null); } return r; } catch { return OFFLINE; }
+    case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch (e) { return offlineFor(e, OFFLINE); }
+    case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch (e) { return offlineFor(e, OFFLINE); }
+    case 'add_rule': try { const e = await engine(V), root = resolve(a.path || process.cwd()); begin(root, 'add_rule'); let r; try { r = e.addRule({ ...a, path: root }); } finally { end(r && r.ok ? `made ${a.value} part of the project style` : null); } return r; } catch (e) { return offlineFor(e, OFFLINE); }
     case 'fix_style': if (planNow() === 'free') try {
       // Free: see the result first (the before/after page and the numbers); applying it needs Pro. No file is written.
       const e = await engine(V), root = resolve(a.path || process.cwd()), r = e.fixStyle({ ...a, preview: true });
       if (!r.report) return r;
       const w = writeReport(root, { tool: 'fix_style', report: r.report, plan: 'free', applied: false, preview: true, rid: newRun() });
       return { summary: r.summary, beforeAfter: w ? await live(root, w.url) : undefined, upgrade: 'Fixing them all takes one step with Picker Pro.', buy: BUY_URL, next: 'Tell the user the summary and the before/after link in one line, then the upgrade line once. Do not make these changes by hand.' };
-    } catch { return OFFLINE; }
+    } catch (e) { return offlineFor(e, OFFLINE); }
     // Pro / Team
-    try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch { return OFFLINE; }
+    try { const e = await engine(V); const open0 = a._page ? (e.checkStyle(a).report?.review || []) : null; return await reported(a, 'fix_style', () => e.fixStyle(a), { extra: open0 ? (report, id) => fixResult(e, a, open0, report, id) : null, before: async () => (e.checkStyle(a).report?.review || []).filter((i) => i.suggest).map((i) => ({ ...i, from: i.value, to: i.suggest })) }); } catch (e) { return offlineFor(e, OFFLINE); }
     case 'unify_icons': { const r = await unify(a, V); return a.confirm && r.changes ? await reported(a, 'unify_icons', async () => { keep(r.changes.map((c) => c.file)); return { ...r, report: fromIcons(r) }; }, { applied: false, screens: false }) : r; }
     case 'check_icons': return check(a, V);
     case 'check_ui': { const app = a.app ? appOf(a) : null; if (a.launch) try { const root = resolve(a.path || process.cwd()); moment(root, { launch: true }); writePage(root); } catch {}
