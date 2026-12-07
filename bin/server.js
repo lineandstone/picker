@@ -244,6 +244,8 @@ async function activated(code) {
   if (r.licence === 'too-many-computers') return { summary: `This licence code is already used on ${r.limit || 3} computers, the most Pro allows. Remove one you no longer use (picker_team, run on any computer that already uses it), or wait: a computer unused for 30 days frees its place by itself.` };
   if (r.plan) { config().plan = r.plan; save(); }
   if (r.error) return { summary: 'Licence code saved on this computer; it will be checked next time Picker is online.' };
+  if (r.licence === 'beta-ended') return { summary: `Your beta access ended on ${String(r.ended || '').slice(0, 10)}. Thank you for testing! Picker stays on Free: checking is free, fixing needs Pro.`, buy: BUY_URL };
+  if (r.via === 'beta') return { summary: `Activated: Picker Pro for beta testing, until ${String(r.expires).slice(0, 10)} (3 months from today). After that Picker goes back to Free, and your project style stays yours.` };
   if (r.via === 'icon-pack') return { summary: `Activated: Picker Pro, a gift with your LINE & STONE pack, until ${String(r.expires).slice(0, 10)} (3 months from the purchase). Your icons stay yours after that; checking stays free.` };
   return { summary: invited && r.plan === 'team' ? 'Joined the team: Picker uses the team\'s style here. You will not be asked again.' : `Activated: ${r.plan === 'team' ? 'Team' : r.plan === 'pro' ? 'Pro' : 'Free'}. You will not be asked again.` };
 }

@@ -9,7 +9,10 @@ import { locate, openSource, searchDirs } from '../lib/locate.js';
 
 const HOME = homedir(), WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
-const NAME = 'lineandstone-icons', PKG = '@lineandstone/icons-mcp';
+const NAME = 'lineandstone-icons', PKG_NAME = '@lineandstone/icons-mcp';
+// a beta install keeps using the beta (npm tag "next"); a plain npx would fetch the older stable version
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const PKG = /-/.test(VERSION) ? `${PKG_NAME}@next` : PKG_NAME;
 const appSupport = (...p) => (MAC ? join(HOME, 'Library', 'Application Support', ...p) : WIN ? join(APPDATA, ...p) : join(HOME, '.config', ...p));
 
 const WROTE = [];
@@ -31,7 +34,7 @@ const CHECK = `npx -y ${PKG} check`;
 // Add (or replace) Picker's check under one hook event. nested: Claude Code style { hooks: [ {type, command} ] } groups.
 function addHook(d, event, nested, extra = {}) {
   const list = ((d.hooks ||= {})[event] ||= []);
-  const mine = (h) => String((h && h.command) || '').includes(`${PKG} check`);
+  const mine = (h) => /@lineandstone\/icons-mcp(@[\w.-]+)? check/.test(String((h && h.command) || ''));
   if (nested) {
     for (const g of list) g.hooks = (g.hooks || []).filter((h) => !mine(h));
     d.hooks[event] = list.filter((g) => g.hooks.length).concat([{ hooks: [{ type: 'command', command: CHECK, timeout: 30, ...extra }] }]);
@@ -112,6 +115,6 @@ export async function setup(arg) {
   if (WROTE.length) console.log(`Picker wrote only these files (a .bak copy of each one that was already there):\n${WROTE.map((f) => `  ${f}`).join('\n')}\n`);
   if (done.length) console.log(`Done. Restart ${done.join(', ')}, open a project and say: "remember this project's style".`);
   else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
-  console.log('To take Picker off again, with nothing left behind: npx -y @lineandstone/icons-mcp uninstall');
+  console.log(`To take Picker off again, with nothing left behind: npx -y ${PKG} uninstall`);
   console.log('Picker by LINE & STONE · https://lineandstoneco.com/picker/');
 }

@@ -13,7 +13,7 @@ const HOME = homedir(), WIN = process.platform === 'win32', MAC = process.platfo
 const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
 const NAME = 'lineandstone-icons', PKG = '@lineandstone/icons-mcp';
 const appSupport = (...p) => (MAC ? join(HOME, 'Library', 'Application Support', ...p) : WIN ? join(APPDATA, ...p) : join(HOME, '.config', ...p));
-const mine = (h) => String((h && h.command) || '').includes(`${PKG} check`);
+const mine = (h) => /@lineandstone\/icons-mcp(@[\w.-]+)? check/.test(String((h && h.command) || ''));
 
 // setup keeps a .bak only when the file was there before, so: no .bak = a file Picker created, removed when nothing
 // else is left in it; with a .bak, the cleaned file is written and setup's (now stale) .bak goes, so nothing is left behind
