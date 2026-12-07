@@ -24,7 +24,7 @@ for (const mode of ['free', 'pro']) {
   const proj = project(), lic = mode === 'pro' ? { PICKER_LICENSE: 'TEST-CODE-0001' } : {};
   const s = start(proj, lic); await s.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
   const tools = (await s.rpc('tools/list', {})).result.tools.map((t) => t.name);
-  assert.ok(tools.includes('check_icons') && tools.includes('set_style'));
+  assert.ok(tools.includes('check_ui') && tools.includes('set_style'));
   const first = await s.tool('check_icons', {}); console.log(mode, 'first check:', first.summary);
   assert.match(first.summary, /break the project style/); assert.match(first.summary, /read this style from the code/);
   const set = await s.tool('set_style', { library: 'lucide', size: 20, strokeWidth: 1.5 }); console.log(mode, set.summary);

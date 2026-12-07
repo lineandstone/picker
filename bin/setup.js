@@ -9,9 +9,14 @@ import { locate, openSource, searchDirs } from '../lib/locate.js';
 
 const HOME = homedir(), WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
-const NAME = 'lineandstone-icons', PKG = '@lineandstone/icons-mcp';
+const NAME = 'lineandstone-icons', PKG_NAME = '@lineandstone/icons-mcp';
+// a beta install keeps using the beta (npm tag "next"); a plain npx would fetch the older stable version
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
+const PKG = /-/.test(VERSION) ? `${PKG_NAME}@next` : PKG_NAME;
 const appSupport = (...p) => (MAC ? join(HOME, 'Library', 'Application Support', ...p) : WIN ? join(APPDATA, ...p) : join(HOME, '.config', ...p));
 
+const WROTE = [];
+const tilde = (f) => (f.startsWith(HOME) ? '~' + f.slice(HOME.length) : f);
 function writeJson(file, mutate) {
   let data = {};
   if (existsSync(file)) {
@@ -21,7 +26,19 @@ function writeJson(file, mutate) {
   } else mkdirSync(dirname(file), { recursive: true });
   mutate(data);
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
+  WROTE.push(tilde(file));
   return 'added';
+}
+
+const CHECK = `npx -y ${PKG} check`;
+// Add (or replace) Picker's check under one hook event. nested: Claude Code style { hooks: [ {type, command} ] } groups.
+function addHook(d, event, nested, extra = {}) {
+  const list = ((d.hooks ||= {})[event] ||= []);
+  const mine = (h) => /@lineandstone\/icons-mcp(@[\w.-]+)? check/.test(String((h && h.command) || ''));
+  if (nested) {
+    for (const g of list) g.hooks = (g.hooks || []).filter((h) => !mine(h));
+    d.hooks[event] = list.filter((g) => g.hooks.length).concat([{ hooks: [{ type: 'command', command: CHECK, timeout: 30, ...extra }] }]);
+  } else d.hooks[event] = list.filter((h) => !mine(h)).concat([{ command: CHECK }]);
 }
 
 export async function setup(arg) {
@@ -33,7 +50,7 @@ export async function setup(arg) {
   // Downloads/Desktop are searched automatically, so newer downloads there are picked up without a fixed path.
   const auto = src && searchDirs(false).some((d) => src.path.startsWith(d + (WIN ? '\\' : '/')));
   const env = src && !auto ? { LS_ICONS_DIR: src.path } : undefined;
-  console.log(src ? `✓ Full set: ${src.owned.size} icons from ${src.path}` : '· No LINE & STONE download found yet, so the 100 free icons will be used.\n  Bought the full set? Put the download (.zip or folder) in Downloads; it unlocks automatically.');
+  console.log(src ? `✓ Full set: ${src.owned.size} icons from ${src.path}` : '· Icons: the 100 free LINE & STONE icons (a bought set in Downloads unlocks by itself).');
   console.log('');
 
   // 2. the apps
@@ -58,11 +75,46 @@ export async function setup(arg) {
     execFileSync('claude', ['--version'], sh);
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
     execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
-    console.log('✓ Claude Code'); done.push('Claude Code');
+    WROTE.push('~/.claude.json (claude mcp add)');
+    // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
+    const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => addHook(d, 'Stop', true));
+    console.log(r === 'added' ? '✓ Claude Code (Picker checks each finished task by itself; quiet when all is fine)' : `✓ Claude Code · automatic check not added: ${r}`);
+    done.push('Claude Code');
   } catch {}
 
+  // Codex: its own command for the server, and a Stop hook (Codex asks the user to trust new hooks once, in /hooks)
+  try {
+    const sh = { stdio: 'ignore', shell: WIN };
+    execFileSync('codex', ['--version'], sh);
+    try { execFileSync('codex', ['mcp', 'remove', NAME], sh); } catch {}
+    execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+    WROTE.push('~/.codex/config.toml (codex mcp add)');
+    const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
+    console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : `✓ Codex · automatic check not added: ${r}`);
+    done.push('Codex');
+  } catch {}
+  // Gemini CLI: server and AfterAgent hook in ~/.gemini/settings.json
+  if (existsSync(join(HOME, '.gemini'))) {
+    const r = writeJson(join(HOME, '.gemini', 'settings.json'), (d) => { (d.mcpServers ||= {})[NAME] = base; addHook(d, 'AfterAgent', true, { name: 'picker-check', timeout: 30000 }); });
+    console.log(r === 'added' ? '✓ Gemini CLI (checks each finished task by itself)' : `· Gemini CLI: ${r}`);
+    if (r === 'added') done.push('Gemini CLI');
+  }
+  // automatic check in apps whose server was added above
+  const hooks = [
+    { app: 'Cursor', dir: join(HOME, '.cursor'), file: join(HOME, '.cursor', 'hooks.json'), set: (d) => { d.version ||= 1; addHook(d, 'stop', false); } },
+    { app: 'Windsurf / Devin', dir: join(HOME, '.config', 'devin'), file: join(HOME, '.config', 'devin', 'config.json'), set: (d) => addHook(d, 'Stop', true) },
+    { app: 'VS Code (Copilot)', dir: existsSync(join(HOME, '.copilot')) ? join(HOME, '.copilot') : appSupport('Code', 'User'), file: join(HOME, '.copilot', 'hooks', 'picker.json'), set: (d) => { d.version = 1; d.hooks = { agentStop: [{ type: 'command', command: CHECK, timeoutSec: 30 }] }; } },
+  ];
+  for (const h of hooks) {
+    if (!existsSync(h.dir)) continue;
+    const r = writeJson(h.file, h.set);
+    console.log(r === 'added' ? `✓ ${h.app}: checks each finished task by itself` : `· ${h.app}: automatic check not added: ${r}`);
+  }
+
   console.log('');
-  if (done.length) console.log(`Done. Restart ${done.join(', ')}, then ask your assistant for an icon, e.g. "add a pause button to each agent card".`);
-  else console.log('No AI app found on this computer (Cursor, Claude Code, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
-  console.log('Icons by LINE & STONE · https://lineandstoneco.com');
+  if (WROTE.length) console.log(`Picker wrote only these files (a .bak copy of each one that was already there):\n${WROTE.map((f) => `  ${f}`).join('\n')}\n`);
+  if (done.length) console.log(`Done. Restart ${done.join(', ')}, open a project and say: "remember this project's style".`);
+  else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
+  console.log(`To take Picker off again, with nothing left behind: npx -y ${PKG} uninstall`);
+  console.log('Picker by LINE & STONE · https://lineandstoneco.com/picker/');
 }
