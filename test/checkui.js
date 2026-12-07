@@ -41,4 +41,22 @@ git('clean -qfd'); h = hook(); assert.equal(h.status, 0, 'silent with no UI chan
 const p2 = spawn(process.execPath, [SERVER], { env: hookEnv, cwd: proj }); let b2 = '';
 const i2 = await new Promise((r) => { p2.stdout.on('data', (d) => { b2 += d; if (b2.includes('\n')) r(JSON.parse(b2.slice(0, b2.indexOf('\n')))); }); p2.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'claude-code', version: '0' } } }) + '\n'); });
 assert.match(i2.result.instructions, /do not call check_ui unless the user asks/); p2.kill();
+
+// the same hook in the other apps: each gets its answer in the shape that app reads
+const shapes = [
+  ['cursor', { hook_event_name: 'stop', workspace_roots: [proj], status: 'completed', loop_count: 0, cursor_version: '2' }, {}, (r) => r.status === 0 && /^Picker: /.test(JSON.parse(r.stdout).followup_message)],
+  ['codex', { hook_event_name: 'Stop', cwd: proj, turn_id: 't1', stop_hook_active: false }, {}, (r) => r.status === 2 && /^Picker: /.test(r.stderr)],
+  ['gemini', { hook_event_name: 'AfterAgent', cwd: proj, stop_hook_active: false }, {}, (r) => r.status === 2 && /^Picker: /.test(r.stderr)],
+  ['devin', { hook_event_name: 'Stop' }, { DEVIN_PROJECT_DIR: proj }, (r) => r.status === 0 && JSON.parse(r.stdout).decision === 'block'],
+  ['copilot', { hook_event_name: 'agentStop', cwd: proj }, {}, (r) => r.status === 0 && /^Picker: /.test(JSON.parse(r.stdout).reason)],
+];
+for (const [app, input, extraEnv, ok] of shapes) {
+  const e = { ...env, ...extraEnv, PICKER_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'cfg-')) };
+  copyFileSync(join(FIX, 'NewOrder.jsx.txt'), join(proj, 'src/NewOrder.jsx'));
+  const r = spawnSync(process.execPath, [SERVER, 'check'], { env: e, input: JSON.stringify(input), encoding: 'utf8', cwd: tmpdir() });
+  assert.ok(ok(r), app + ': ' + r.status + ' ' + r.stdout + r.stderr);
+  const again = spawnSync(process.execPath, [SERVER, 'check'], { env: e, input: JSON.stringify({ ...input, loop_count: 1, stop_hook_active: true }), encoding: 'utf8' });
+  assert.equal(again.status, 0, app + ' never loops'); assert.equal(again.stdout + again.stderr, '');
+  git('clean -qfd');
+}
 console.log('checkui OK');

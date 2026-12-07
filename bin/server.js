@@ -69,12 +69,17 @@ for (const t of TOOLS) if (t.inputSchema.properties && t.inputSchema.properties.
 
 const BUY_URL = 'https://lineandstoneco.com/picker/?utm_source=picker&utm_medium=tool';
 const CHECK_TOOL = 'CHECK: when you finish a task that changed UI code, call check_ui once (not after each edit). "OK" means say nothing. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
-const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a Claude Code hook), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+const CHECK_HOOK = 'CHECK: Picker checks UI changes by itself when you finish a task (a hook in this app), so do not call check_ui unless the user asks. If it reports problems, tell the user in one line. If it returns an ask, ask the user that one question once: on yes propose_style then confirm_style; on no propose_style with decline: true. When the user states an icon style, call set_style.';
+// Apps with an end-of-task hook (setup adds it; the first time it runs, Picker remembers that app has it).
+// The MCP client name tells which app is asking, so only that app is told not to call check_ui itself.
+const HOOK_CLIENTS = { 'claude-code': /claude-code/i, codex: /codex/i, cursor: /cursor/i, gemini: /gemini/i, devin: /devin|windsurf|cascade/i, copilot: /visual studio code|vscode|copilot/i };
+const hooked = () => [].concat(config().hooks || [], config().hook ? [config().hook] : []);
+const hookedHere = (client) => hooked().some((h) => HOOK_CLIENTS[h] && HOOK_CLIENTS[h].test(client || ''));
 const instructions = (client) => [
   'Picker by LINE & STONE keeps the icons in this UI in one style. Keep every reply to the user short: one line, one question at most.',
   'When the user asks to unify, clean up or switch icons: call unify_icons (no confirm), show only its summary line (plus its risk line if present), ask once; on yes call unify_icons with confirm: true and edit the files. Never edit files before the user agrees. Show per-file details only if asked. If asked to undo, call undo (it puts back Picker\'s latest change, one per call).',
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
-  config().hook === 'claude-code' && /claude-code/i.test(client || '') ? CHECK_HOOK : CHECK_TOOL,
+  hookedHere(client) ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
   'If the user gives a licence code, call picker_activate. Never repeat the code back in chat.',
   'Language: Picker answers you in English; always tell the user in the language they write to you in. Pass lang (e.g. "zh", "en") on your first Picker call in a project and whenever the user switches language, so the pages and files Picker writes match.',
@@ -204,7 +209,7 @@ async function handle(msg) {
 
 if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
-// `npx -y @lineandstone/icons-mcp check`: the Claude Code hook. Runs when the AI finishes a task; silent (exit 0)
+// `npx -y @lineandstone/icons-mcp check`: the end-of-task hook (Claude Code, Codex, Cursor, Gemini CLI, Devin/Windsurf, VS Code Copilot). Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.
 // `npx -y @lineandstone/icons-mcp report` (or timeline): open the page with its buttons working, and stay until it
 // has not been used for 30 minutes. Without a free local port the page opens as a file (view only).
@@ -220,15 +225,20 @@ if (process.argv[2] === 'report' || process.argv[2] === 'timeline') {
 
 if (process.argv[2] === 'check') {
   let input = {}; try { if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
-  if (input.stop_hook_active) process.exit(0); // never loop: Picker speaks once per finished task
-  const root = resolve(input.cwd || process.cwd());
-  if (input.hook_event_name && config().hook !== 'claude-code') { config().hook = 'claude-code'; save(); }
+  const { hostOf, hookReply } = await import('../lib/hooks.js');
+  const host = hostOf(input, process.env);
+  if (input.stop_hook_active || input.loop_count > 0) process.exit(0); // never loop: Picker speaks once per finished task
+  const root = resolve(input.cwd || (Array.isArray(input.workspace_roots) && input.workspace_roots[0]) || process.env.DEVIN_PROJECT_DIR || process.env.GEMINI_PROJECT_DIR || process.env.CURSOR_PROJECT_DIR || process.cwd());
+  if (host && !hooked().includes(host)) { config().hooks = [...new Set([...(config().hooks || []), host])]; save(); }
   const { changedFiles } = await import('../lib/checkui.js');
   const files = changedFiles(root);
   if (!files || !files.length) process.exit(0); // no Git or no UI change: nothing to do
   const r = await checkUi({ path: root, files, auto: true }, V).catch(() => null);
   if (!r || r.repeat || (r.ok && !r.ask && !r.team)) process.exit(0);
-  process.stderr.write('Picker: ' + asText(r) + '\n'); process.exit(2);
+  const out = hookReply(host, 'Picker: ' + asText(r));
+  if (out.stdout) process.stdout.write(out.stdout + '\n');
+  if (out.stderr) process.stderr.write(out.stderr + '\n');
+  process.exit(out.code);
 }
 if (process.argv.includes('--check')) {
   const u = unlockInfo();

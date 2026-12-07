@@ -24,6 +24,17 @@ function writeJson(file, mutate) {
   return 'added';
 }
 
+const CHECK = `npx -y ${PKG} check`;
+// Add (or replace) Picker's check under one hook event. nested: Claude Code style { hooks: [ {type, command} ] } groups.
+function addHook(d, event, nested, extra = {}) {
+  const list = ((d.hooks ||= {})[event] ||= []);
+  const mine = (h) => String((h && h.command) || '').includes(`${PKG} check`);
+  if (nested) {
+    for (const g of list) g.hooks = (g.hooks || []).filter((h) => !mine(h));
+    d.hooks[event] = list.filter((g) => g.hooks.length).concat([{ hooks: [{ type: 'command', command: CHECK, timeout: 30, ...extra }] }]);
+  } else d.hooks[event] = list.filter((h) => !mine(h)).concat([{ command: CHECK }]);
+}
+
 export async function setup(arg) {
   console.log('Picker by LINE & STONE · setup\n');
   // 1. the download
@@ -59,18 +70,41 @@ export async function setup(arg) {
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
     execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
     // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
-    const hook = { type: 'command', command: `npx -y ${PKG} check`, timeout: 30 };
-    const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => {
-      const stop = ((d.hooks ||= {}).Stop ||= []);
-      for (const g of stop) g.hooks = (g.hooks || []).filter((h) => !String(h.command || '').includes(`${PKG} check`));
-      d.hooks.Stop = stop.filter((g) => g.hooks.length).concat([{ hooks: [hook] }]);
-    });
+    const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => addHook(d, 'Stop', true));
     console.log(r === 'added' ? '✓ Claude Code (Picker checks each finished task by itself; quiet when all is fine)' : `✓ Claude Code · automatic check not added: ${r}`);
     done.push('Claude Code');
   } catch {}
 
+  // Codex: its own command for the server, and a Stop hook (Codex asks the user to trust new hooks once, in /hooks)
+  try {
+    const sh = { stdio: 'ignore', shell: WIN };
+    execFileSync('codex', ['--version'], sh);
+    try { execFileSync('codex', ['mcp', 'remove', NAME], sh); } catch {}
+    execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+    const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
+    console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : `✓ Codex · automatic check not added: ${r}`);
+    done.push('Codex');
+  } catch {}
+  // Gemini CLI: server and AfterAgent hook in ~/.gemini/settings.json
+  if (existsSync(join(HOME, '.gemini'))) {
+    const r = writeJson(join(HOME, '.gemini', 'settings.json'), (d) => { (d.mcpServers ||= {})[NAME] = base; addHook(d, 'AfterAgent', true, { name: 'picker-check', timeout: 30000 }); });
+    console.log(r === 'added' ? '✓ Gemini CLI (checks each finished task by itself)' : `· Gemini CLI: ${r}`);
+    if (r === 'added') done.push('Gemini CLI');
+  }
+  // automatic check in apps whose server was added above
+  const hooks = [
+    { app: 'Cursor', dir: join(HOME, '.cursor'), file: join(HOME, '.cursor', 'hooks.json'), set: (d) => { d.version ||= 1; addHook(d, 'stop', false); } },
+    { app: 'Windsurf / Devin', dir: join(HOME, '.config', 'devin'), file: join(HOME, '.config', 'devin', 'config.json'), set: (d) => addHook(d, 'Stop', true) },
+    { app: 'VS Code (Copilot)', dir: existsSync(join(HOME, '.copilot')) ? join(HOME, '.copilot') : appSupport('Code', 'User'), file: join(HOME, '.copilot', 'hooks', 'picker.json'), set: (d) => { d.version = 1; d.hooks = { agentStop: [{ type: 'command', command: CHECK, timeoutSec: 30 }] }; } },
+  ];
+  for (const h of hooks) {
+    if (!existsSync(h.dir)) continue;
+    const r = writeJson(h.file, h.set);
+    console.log(r === 'added' ? `✓ ${h.app}: checks each finished task by itself` : `· ${h.app}: automatic check not added: ${r}`);
+  }
+
   console.log('');
   if (done.length) console.log(`Done. Restart ${done.join(', ')}, then ask your assistant for an icon, e.g. "add a pause button to each agent card".`);
-  else console.log('No AI app found on this computer (Cursor, Claude Code, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
+  else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
   console.log('Icons by LINE & STONE · https://lineandstoneco.com');
 }
