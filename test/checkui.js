@@ -27,7 +27,7 @@ writeFileSync(join(proj, 'src/Clean.tsx'), "import { Search } from 'lucide-react
 assert.equal(await text(), 'OK');
 copyFileSync(join(FIX, 'NewOrder.jsx.txt'), join(proj, 'src/NewOrder.jsx'));
 const slips = await text(); console.log(slips.split('\n').length, 'lines,', slips.length, 'chars');
-assert.match(slips, /^5 colours break the project palette/); assert.match(slips, /NewOrder\.jsx:7 #ef4444 -> #be123c/); assert.match(slips, /Picker Pro/);
+assert.match(slips, /^5 colours break the project palette/); assert.match(slips, /NewOrder\.jsx:7 #ef4444 \(off the project style\)/); assert.doesNotMatch(slips, /#be123c/); assert.match(slips, /Picker Pro/); // Free: what is off, not the value to write
 assert.ok(slips.length < 800, 'short');
 assert.equal(await text(), 'Same 5 problems as before; nothing new.');
 p.kill();
