@@ -1,0 +1,31 @@
+{
+  "name": "picker",
+  "displayName": "Picker by LINE & STONE",
+  "version": "1.0.1",
+  "description": "Keeps the UI your AI coding assistant writes in your project's own style: icon library, spacing, corners and text sizes. Runs locally. Built for AI workflows.",
+  "author": {
+    "name": "LINE & STONE",
+    "url": "https://lineandstoneco.com"
+  },
+  "homepage": "https://lineandstoneco.com/picker/",
+  "repository": "https://github.com/lineandstone/picker",
+  "license": "MIT",
+  "keywords": [
+    "ui",
+    "design-system",
+    "icons",
+    "design-tokens",
+    "style",
+    "mcp"
+  ],
+  "logo": "assets/icon.png",
+  "mcpServers": {
+    "picker": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@lineandstone/icons-mcp"
+      ]
+    }
+  }
+}

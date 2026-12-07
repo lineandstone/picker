@@ -4,6 +4,8 @@ Built for AI workflows. When an AI assistant writes your UI, it often mixes icon
 
 > 1.0 beta. Install with `npx -y @lineandstone/icons-mcp@next`. The current stable release is Icon Picker 0.3.x.
 
+**Claude Code plugin:** `/plugin install picker --marketplace lineandstone/picker`
+
 ## How it works
 
 1. Say **"unify the icons"** to your assistant.
