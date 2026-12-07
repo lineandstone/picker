@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
 import { audit, unify } from '../lib/unify.js';
-import { engine, OFFLINE } from '../lib/engine.js';
+import { engine, OFFLINE, planNow } from '../lib/engine.js';
 import { check, setStyle, getStyle, describe } from '../lib/style.js';
 import { resolve } from 'node:path';
 import { config, save, licence, setLicence, project, setProject } from '../lib/config.js';
@@ -157,7 +157,7 @@ async function call(name, a = {}) {
     case 'check_style': try { const e = await engine(V); return await reported(a, 'check_ui', () => e.checkStyle(a)); } catch { return OFFLINE; }
     case 'preview_kit': try { return (await engine(V)).previewKit(a); } catch { return OFFLINE; }
     case 'add_rule': try { const e = await engine(V), root = resolve(a.path || process.cwd()); begin(root, 'add_rule'); let r; try { r = e.addRule({ ...a, path: root }); } finally { end(r && r.ok ? `made ${a.value} part of the project style` : null); } return r; } catch { return OFFLINE; }
-    case 'fix_style': if ((config().plan || 'free') === 'free') try {
+    case 'fix_style': if (planNow() === 'free') try {
       // Free: see the result first (the before/after page and the numbers); applying it needs Pro. No file is written.
       const e = await engine(V), root = resolve(a.path || process.cwd()), r = e.fixStyle({ ...a, preview: true });
       if (!r.report) return r;
