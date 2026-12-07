@@ -1,0 +1,26 @@
+name: Feedback or bug
+description: Something went wrong, or you have an idea. Please don't paste licence keys or private code.
+labels: [feedback]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type
+      options: [Bug, Idea, Question]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw.
+    validations: { required: true }
+  - type: input
+    id: tool
+    attributes:
+      label: AI tool
+      placeholder: Claude Code, Cursor, Codex, Windsurf…
+  - type: input
+    id: version
+    attributes:
+      label: Picker version
+      placeholder: npx -y @lineandstone/icons-mcp --version

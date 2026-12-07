@@ -54,6 +54,10 @@ If you stop paying, nothing is taken away: your project style (`.picker/STYLE.md
 
 `npx -y @lineandstone/icons-mcp uninstall [project folder]` takes Picker off this computer: its server entry and end-of-task check in every AI app (files Picker created are deleted; in shared files only Picker's lines go), and its settings folder. Given a project folder (or run inside one), it also removes `.picker/` and the "Project style (kept by Picker)" section from CLAUDE.md, AGENTS.md and GEMINI.md. Nothing else is touched; a test checks that home and project end up byte-for-byte as they were before setup.
 
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/lineandstone/picker/issues/new). Please don't paste licence keys or private code.
+
 ## Licences
 
 Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result. The names "Picker" and "LINE & STONE" and the logo are trademarks and are not covered by the MIT licence (see TRADEMARKS.md).
