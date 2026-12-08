@@ -85,7 +85,7 @@ const instructions = (client) => [
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   hookedHere(client) ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
-  'When the user wants to activate Picker (or says they bought it), call picker_activate without a code: they confirm in the browser. If they paste a licence code or invite, pass it. Never repeat a code back in chat.',
+  'When the user wants to activate Picker (or says they bought it), call picker_activate without a code: they confirm in the browser. If they paste a licence code or invite, pass it; a message like "Activate Picker with <code>" (from the thank-you page or purchase email) means: call picker_activate with that code. Never repeat a code back in chat.',
   'Language: Picker answers you in English; always tell the user in the language they write to you in. Pass lang (e.g. "zh", "en") on your first Picker call in a project and whenever the user switches language, so the pages and files Picker writes match.',
 ].join(' ');
 
@@ -282,6 +282,16 @@ async function handle(msg) {
 
 if (process.argv.includes('--version')) { console.log(V); process.exit(0); }
 if (process.argv[2] === 'uninstall') { const { uninstall } = await import('./uninstall.js'); uninstall(process.argv[3]); process.exit(0); }
+// `npx -y @lineandstone/icons-mcp activate <code>`: works before Picker is installed (thank-you page / purchase email).
+// Sets Picker up in the AI apps on this computer if it is not there yet, then activates. The code is never printed back.
+if (process.argv[2] === 'activate') {
+  const code = String(process.argv[3] || '').trim();
+  { const { setup } = await import('./setup.js'); await setup(); } // adds Picker to the AI apps here; already there: unchanged
+  if (code.length < 6) { console.log('Picker is set up. To activate, run this again with the licence code from your purchase email, or tell your AI app "activate Picker".'); process.exit(0); }
+  const r = await activated(code).catch(() => null);
+  console.log(r && r.summary ? r.summary : 'Picker could not reach its server. Try again when online; your code still works.');
+  process.exit(r && !r.error ? 0 : 1);
+}
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the end-of-task hook (Claude Code, Codex, Cursor, Gemini CLI, Devin/Windsurf, VS Code Copilot). Runs when the AI finishes a task; silent (exit 0)
 // unless there is something new to say, so a clean change costs the user no AI tokens at all.
