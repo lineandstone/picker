@@ -292,10 +292,11 @@ if (process.argv[2] === 'activate') {
   const apps = [...new Set(said.join('\n').match(/\b(Claude Code|Claude Desktop|Cursor|Windsurf|Codex|Gemini CLI|VS Code|Zed|Cline|Devin)\b/g) || [])];
   log(apps.length ? `Picker is installed in ${apps.join(', ')}.` : 'Picker is installed.');
   if (code.length < 6) { log('To activate, run this again with the licence code from your purchase email.'); process.exit(0); }
-  const r = await activated(code).catch(() => null);
-  log(r && r.summary ? r.summary : 'Picker could not reach its server. Try again when online; your code still works.');
-  log('Next: open a new chat (or restart your AI app) and Picker is there. Try: "remember this project\'s style".');
-  process.exit(r && !r.error ? 0 : 1);
+  const r = await activated(code).catch(() => null), sum = (r && r.summary) || '';
+  const ok = /^(Activated|Joined)/.test(sum), saved = /saved on this computer/.test(sum);
+  if (ok) { log(sum); log('Next: open a new chat (or restart your AI app) and Picker is there. Try: "remember this project\'s style".'); process.exit(0); }
+  if (saved || !r) { log('Not activated yet: Picker could not reach its server (check the internet connection, or a VPN/firewall blocking picker-api.lineandstoneco.com). The code is saved: Picker activates by itself the next time it is online, or run this command again.'); process.exit(2); }
+  log('Not activated: ' + sum + ' Picker itself is installed and works on Free until then.'); process.exit(1);
 }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
 // `npx -y @lineandstone/icons-mcp check`: the end-of-task hook (Claude Code, Codex, Cursor, Gemini CLI, Devin/Windsurf, VS Code Copilot). Runs when the AI finishes a task; silent (exit 0)
