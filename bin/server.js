@@ -85,7 +85,7 @@ const instructions = (client) => [
   'When the UI needs a new icon: search_icons, then get_icon. Use only icons these tools return; never draw or invent SVG icons. Keep one stroke weight per screen. Add aria-label to icon-only buttons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   hookedHere(client) ? CHECK_HOOK : CHECK_TOOL,
   'When the app runs on a local dev server, pass its address as app to fix_style or unify_tokens (and check_ui when the user wants to see the places), so the before/after page shows the user\'s own screens.',
-  'When the user wants to activate Picker (or says they bought it), call picker_activate without a code: they confirm in the browser. If they paste a licence code or invite, pass it; a message like "Activate Picker with <code>" (from the thank-you page or purchase email) means: call picker_activate with that code. Never repeat a code back in chat.',
+  'When the user wants to activate Picker (or says they bought it), call picker_activate without a code: they confirm in the browser. If they paste a licence code or invite, pass it; a message like "Activate Picker with <code>" or "Set up and activate Picker: run npx ... activate <code>" (from the thank-you page or purchase email) means: call picker_activate with that code; Picker is already set up here, so do not run the command. Never repeat a code back in chat.',
   'Language: Picker answers you in English; always tell the user in the language they write to you in. Pass lang (e.g. "zh", "en") on your first Picker call in a project and whenever the user switches language, so the pages and files Picker writes match.',
 ].join(' ');
 
@@ -286,10 +286,15 @@ if (process.argv[2] === 'uninstall') { const { uninstall } = await import('./uni
 // Sets Picker up in the AI apps on this computer if it is not there yet, then activates. The code is never printed back.
 if (process.argv[2] === 'activate') {
   const code = String(process.argv[3] || '').trim();
-  { const { setup } = await import('./setup.js'); await setup(); } // adds Picker to the AI apps here; already there: unchanged
-  if (code.length < 6) { console.log('Picker is set up. To activate, run this again with the licence code from your purchase email, or tell your AI app "activate Picker".'); process.exit(0); }
+  // one step for a buyer (founder 12-08 "别人都不懂的用啊"): install quietly, activate, then say only what to do next
+  const log = console.log, said = []; console.log = (...x) => said.push(x.join(' '));
+  try { const { setup } = await import('./setup.js'); await setup(); } catch (e) { said.push(String(e && e.message || e)); } finally { console.log = log; } // already there: unchanged
+  const apps = [...new Set(said.join('\n').match(/\b(Claude Code|Claude Desktop|Cursor|Windsurf|Codex|Gemini CLI|VS Code|Zed|Cline|Devin)\b/g) || [])];
+  log(apps.length ? `Picker is installed in ${apps.join(', ')}.` : 'Picker is installed.');
+  if (code.length < 6) { log('To activate, run this again with the licence code from your purchase email.'); process.exit(0); }
   const r = await activated(code).catch(() => null);
-  console.log(r && r.summary ? r.summary : 'Picker could not reach its server. Try again when online; your code still works.');
+  log(r && r.summary ? r.summary : 'Picker could not reach its server. Try again when online; your code still works.');
+  log('Next: open a new chat (or restart your AI app) and Picker is there. Try: "remember this project\'s style".');
   process.exit(r && !r.error ? 0 : 1);
 }
 if (process.argv[2] === 'setup') { const { setup } = await import('./setup.js'); await setup(process.argv[3]); process.exit(0); }
