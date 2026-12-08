@@ -288,9 +288,11 @@ if (process.argv[2] === 'activate') {
   const code = String(process.argv[3] || '').trim();
   // one step for a buyer (founder 12-08 "别人都不懂的用啊"): install quietly, activate, then say only what to do next
   const log = console.log, said = []; console.log = (...x) => said.push(x.join(' '));
-  try { const { setup } = await import('./setup.js'); await setup(); } catch (e) { said.push(String(e && e.message || e)); } finally { console.log = log; } // already there: unchanged
+  let blocked = [];
+  try { const m = await import('./setup.js'); await m.setup(); blocked = m.CODEX_BLOCKED; } catch (e) { said.push(String(e && e.message || e)); } finally { console.log = log; } // already there: unchanged
   const apps = [...new Set(said.join('\n').match(/\b(Claude Code|Claude Desktop|Cursor|Windsurf|Codex|Gemini CLI|VS Code|Zed|Cline|Devin)\b/g) || [])];
   log(apps.length ? `Picker is installed in ${apps.join(', ')}.` : 'Picker is installed.');
+  if (blocked.length || process.env.CODEX_SANDBOX) log(`${[...new Set(blocked.length ? blocked : ['Codex'])].join(', ')}: its sandbox kept Picker from adding itself there. Run this same command once more with full access (outside the sandbox), or in Terminal.`);
   if (code.length < 6) { log('To activate, run this again with the licence code from your purchase email.'); process.exit(0); }
   const r = await activated(code).catch(() => null), sum = (r && r.summary) || '';
   const ok = /^(Activated|Joined)/.test(sum), saved = /saved on this computer/.test(sum);

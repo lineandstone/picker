@@ -41,6 +41,7 @@ function addHook(d, event, nested, extra = {}) {
   } else d.hooks[event] = list.filter((h) => !mine(h)).concat([{ command: CHECK }]);
 }
 
+export const CODEX_BLOCKED = [];
 export async function setup(arg) {
   console.log('Picker by LINE & STONE · setup\n');
   // 1. the download
@@ -85,14 +86,25 @@ export async function setup(arg) {
   // Codex: its own command for the server, and a Stop hook (Codex asks the user to trust new hooks once, in /hooks)
   try {
     const sh = { stdio: 'ignore', shell: WIN };
-    execFileSync('codex', ['--version'], sh);
+    const cdir = process.env.CODEX_HOME || join(HOME, '.codex'), ctoml = join(cdir, 'config.toml');
+    const codexToml = () => { // the entry `codex mcp add` writes, added by hand; an existing Picker entry is left as is
+      const t = existsSync(ctoml) ? readFileSync(ctoml, 'utf8') : '';
+      if (!t.includes(`[mcp_servers.${NAME}]`)) writeFileSync(ctoml, (t && !t.endsWith('\n') ? t + '\n' : t) + `\n[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${PKG}"]\n${env ? `env = { LS_ICONS_DIR = ${JSON.stringify(env.LS_ICONS_DIR)} }\n` : ''}`);
+      WROTE.push('~/.codex/config.toml');
+    };
+    try { execFileSync('codex', ['--version'], sh); } catch (e) { if (!existsSync(cdir)) throw e; try { codexToml(); } catch { CODEX_BLOCKED.push('Codex'); throw new Error('blocked'); } throw Object.assign(new Error('toml'), { toml: true }); }
     try { execFileSync('codex', ['mcp', 'remove', NAME], sh); } catch {}
-    execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
-    WROTE.push('~/.codex/config.toml (codex mcp add)');
+    try {
+      execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+      WROTE.push('~/.codex/config.toml (codex mcp add)');
+    } catch { try { codexToml(); } catch { CODEX_BLOCKED.push('Codex'); throw new Error('blocked'); } } // e.g. run from inside Codex's own sandbox (found 12-08): write the same entry directly
     const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
     console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : `✓ Codex · automatic check not added: ${r}`);
     done.push('Codex');
-  } catch {}
+  } catch (e) {
+    try { if (e && e.toml) { const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true)); console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : '✓ Codex'); done.push('Codex'); } }
+    catch { CODEX_BLOCKED.push('Codex'); } // Codex's sandbox keeps its own settings read-only (12-08)
+  }
   // Gemini CLI: server and AfterAgent hook in ~/.gemini/settings.json
   if (existsSync(join(HOME, '.gemini'))) {
     const r = writeJson(join(HOME, '.gemini', 'settings.json'), (d) => { (d.mcpServers ||= {})[NAME] = base; addHook(d, 'AfterAgent', true, { name: 'picker-check', timeout: 30000 }); });

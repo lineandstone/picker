@@ -66,7 +66,10 @@ export function uninstallComputer() {
   for (const [name, f, fn] of files) if (editJson(f, fn)) done.push(name);
   const cp = join(HOME, '.copilot', 'hooks', 'picker.json'); if (existsSync(cp)) { unlinkSync(cp); done.push('VS Code (Copilot) check'); }
   try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); done.push('Claude Code'); } catch {}
-  try { execFileSync('codex', ['mcp', 'remove', NAME], sh); done.push('Codex'); } catch {}
+  try { execFileSync('codex', ['mcp', 'remove', NAME], sh); done.push('Codex'); } catch {
+    // codex not runnable here: take out the entry setup wrote by hand
+    try { const f = join(process.env.CODEX_HOME || join(HOME, '.codex'), 'config.toml'), t = readFileSync(f, 'utf8'), out = t.replace(new RegExp(`\\n?\\[mcp_servers\\.${NAME}\\]\\n(?:(?!\\[)[^\\n]*\\n?)*`), '\n'); if (out !== t) { writeFileSync(f, out.replace(/\n{3,}/g, '\n\n')); done.push('Codex'); } } catch {}
+  }
   if (existsSync(DIR)) { rmSync(DIR, { recursive: true, force: true }); done.push('Picker settings (licence code, saved rules)'); }
   return done;
 }
