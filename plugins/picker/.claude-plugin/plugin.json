@@ -23,7 +23,8 @@
       "command": "npx",
       "args": [
         "-y",
-        "--global",
+        "--prefix",
+        "${CLAUDE_PLUGIN_ROOT}",
         "@lineandstone/icons-mcp"
       ]
     }
