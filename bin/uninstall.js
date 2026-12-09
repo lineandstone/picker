@@ -17,7 +17,7 @@ const mine = (h) => /@lineandstone\/icons-mcp(@[\w.-]+)? check/.test(String((h &
 
 // setup keeps a .bak only when the file was there before, so: no .bak = a file Picker created, removed when nothing
 // else is left in it; with a .bak, the cleaned file is written and setup's (now stale) .bak goes, so nothing is left behind
-const emptyish = (d) => Object.entries(d).every(([k, v]) => (k === 'version') || (v && typeof v === 'object' && !Object.keys(v).length));
+export const emptyish = (d) => Object.entries(d).every(([k, v]) => (k === 'version') || (v && typeof v === 'object' && !Object.keys(v).length));
 function editJson(file, mutate) {
   if (!existsSync(file)) return false;
   let d; try { d = JSON.parse(readFileSync(file, 'utf8') || '{}'); } catch { return false; }
@@ -28,8 +28,8 @@ function editJson(file, mutate) {
   else { writeFileSync(file, JSON.stringify(d, null, 2) + '\n'); if (!ours) unlinkSync(bak); }
   return true;
 }
-const dropServer = (d) => { for (const k of ['mcpServers', 'servers']) if (d[k] && d[k][NAME]) delete d[k][NAME]; };
-function dropHooks(d) {
+export const dropServer = (d) => { for (const k of ['mcpServers', 'servers']) if (d[k] && d[k][NAME]) delete d[k][NAME]; };
+export function dropHooks(d) {
   if (!d.hooks || typeof d.hooks !== 'object') return;
   for (const [ev, list] of Object.entries(d.hooks)) {
     if (!Array.isArray(list)) continue;

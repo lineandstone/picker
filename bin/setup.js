@@ -6,6 +6,7 @@ import { join, dirname, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { locate, openSource, searchDirs } from '../lib/locate.js';
+import { emptyish, dropServer, dropHooks } from './uninstall.js';
 
 const HOME = homedir(), WIN = process.platform === 'win32', MAC = process.platform === 'darwin';
 const APPDATA = process.env.APPDATA || join(HOME, 'AppData', 'Roaming');
@@ -22,7 +23,9 @@ function writeJson(file, mutate) {
   if (existsSync(file)) {
     const raw = readFileSync(file, 'utf8');
     if (raw.trim()) { try { data = JSON.parse(raw); } catch { return `skipped: ${file} is not plain JSON (comments?). Add the server by hand.`; } }
-    copyFileSync(file, file + '.bak');
+    // No .bak for a file that holds nothing but Picker (made by an earlier setup run): uninstall then removes it entirely.
+    const rest = JSON.parse(JSON.stringify(data)); dropServer(rest); dropHooks(rest);
+    if (!(emptyish(rest) && !existsSync(file + '.bak'))) copyFileSync(file, file + '.bak');
   } else mkdirSync(dirname(file), { recursive: true });
   mutate(data);
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
