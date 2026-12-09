@@ -48,9 +48,9 @@ If you stop paying, nothing is taken away: your project style (`.picker/STYLE.md
 
 ## Tools
 
-`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `propose_style` / `confirm_style` (remember the project style), `audit_tokens`, `unify_tokens`, `fix_style`, `add_rule`, `preview_kit`, `undo` (puts back Picker's latest change), `check_ui` (once per finished task, checks what changed since the last commit against the project style: icons, colours, spacing, corners, font sizes; answers "OK" when all is fine and never repeats itself), `set_style`, `picker_status`, `picker_activate`, `picker_team`.
+`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `propose_style` / `confirm_style` (remember the project style), `audit_tokens`, `unify_tokens`, `fix_style`, `add_rule`, `preview_kit`, `undo` (puts back Picker's latest change), `check_ui` (checks what changed since the last commit against the project style when you ask), `set_style`, `picker_status`, `picker_activate`, `picker_team`.
 
-`setup` also adds an end-of-task hook (`npx -y @lineandstone/icons-mcp check`) in the apps that have one: Claude Code, Codex, Cursor, Gemini CLI, Windsurf / Devin and VS Code (Copilot). The check then runs on your computer when the assistant finishes a task, without the assistant calling a tool. It stays silent when nothing is wrong, so a clean change costs no AI tokens. Codex asks you once to approve it (`/hooks`). In apps without hooks (Cline, Claude Desktop) the assistant calls the check itself. To turn it off, remove the line from the app's hook file (`~/.claude/settings.json`, `~/.codex/hooks.json`, `~/.cursor/hooks.json`, `~/.gemini/settings.json`, `~/.config/devin/config.json`, `~/.copilot/hooks/picker.json`).
+Since 1.0.2 Picker no longer runs a check at the end of each task. Running `setup` again removes the end-of-task hook an earlier version added (Claude Code, Codex, Cursor, Gemini CLI, Windsurf / Devin, VS Code Copilot); until then the old hook does nothing.
 
 ## Uninstall
 

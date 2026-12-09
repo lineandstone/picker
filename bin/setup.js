@@ -39,17 +39,17 @@ function writeJson(file, mutate) {
 // (npx keeps its usual cache). The folder must exist, so setup makes it; uninstall removes it together with these entries.
 // (--global was tried first: it only finds a global install and fails on a computer that has none.)
 const PFX = ['--prefix', DIR];
-const q = (x) => (/[\s"]/.test(x) ? JSON.stringify(x) : x);
 try { mkdirSync(DIR, { recursive: true }); } catch {}
-const CHECK = `npx -y --prefix ${q(DIR)} ${PKG} check`;
-// Add (or replace) Picker's check under one hook event. nested: Claude Code style { hooks: [ {type, command} ] } groups.
-function addHook(d, event, nested, extra = {}) {
-  const list = ((d.hooks ||= {})[event] ||= []);
+// The end-of-task check is off from 1.0.2 (founder 2026-12-09: Picker no longer checks or fixes code). Setup only
+// removes a check an earlier version added; it never adds one.
+function addHook(d, event, nested) {
+  if (!d.hooks || !d.hooks[event]) return;
+  const list = d.hooks[event];
   const mine = (h) => /@lineandstone\/icons-mcp(@[\w.-]+)? check/.test(String((h && h.command) || ''));
-  if (nested) {
-    for (const g of list) g.hooks = (g.hooks || []).filter((h) => !mine(h));
-    d.hooks[event] = list.filter((g) => g.hooks.length).concat([{ hooks: [{ type: 'command', command: CHECK, timeout: 30, ...extra }] }]);
-  } else d.hooks[event] = list.filter((h) => !mine(h)).concat([{ command: CHECK }]);
+  if (nested) { for (const g of list) g.hooks = (g.hooks || []).filter((h) => !mine(h)); d.hooks[event] = list.filter((g) => g.hooks.length); }
+  else d.hooks[event] = list.filter((h) => !mine(h));
+  if (!d.hooks[event].length) delete d.hooks[event];
+  if (!Object.keys(d.hooks).length) delete d.hooks;
 }
 
 export const CODEX_BLOCKED = [];
@@ -88,9 +88,8 @@ export async function setup(arg) {
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
     execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', ...PFX, PKG], sh);
     WROTE.push('~/.claude.json (claude mcp add)');
-    // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
-    const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => addHook(d, 'Stop', true));
-    console.log(r === 'added' ? '✓ Claude Code (Picker checks each finished task by itself; quiet when all is fine)' : `✓ Claude Code · automatic check not added: ${r}`);
+        const cs = join(HOME, '.claude', 'settings.json'); if (existsSync(cs)) writeJson(cs, (d) => addHook(d, 'Stop', true)); // removes an old end-of-task check
+    console.log('✓ Claude Code');
     done.push('Claude Code');
   } catch {}
 
@@ -111,29 +110,28 @@ export async function setup(arg) {
       execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', ...PFX, PKG], sh);
       WROTE.push('~/.codex/config.toml (codex mcp add)');
     } catch { try { codexToml(); } catch { CODEX_BLOCKED.push('Codex'); throw new Error('blocked'); } } // e.g. run from inside Codex's own sandbox (found 12-08): write the same entry directly
-    const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
-    console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : `✓ Codex · automatic check not added: ${r}`);
+    const ch = join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'); if (existsSync(ch)) writeJson(ch, (d) => addHook(d, 'Stop', true));
+    console.log('✓ Codex');
     done.push('Codex');
   } catch (e) {
-    try { if (e && e.toml) { const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true)); console.log(r === 'added' ? '✓ Codex (automatic check: approve it once in Codex with /hooks)' : '✓ Codex'); done.push('Codex'); } }
+    try { if (e && e.toml) { const ch = join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'); if (existsSync(ch)) writeJson(ch, (d) => addHook(d, 'Stop', true)); console.log('✓ Codex'); done.push('Codex'); } }
     catch { CODEX_BLOCKED.push('Codex'); } // Codex's sandbox keeps its own settings read-only (12-08)
   }
   // Gemini CLI: server and AfterAgent hook in ~/.gemini/settings.json
   if (existsSync(join(HOME, '.gemini'))) {
     const r = writeJson(join(HOME, '.gemini', 'settings.json'), (d) => { (d.mcpServers ||= {})[NAME] = base; addHook(d, 'AfterAgent', true, { name: 'picker-check', timeout: 30000 }); });
-    console.log(r === 'added' ? '✓ Gemini CLI (checks each finished task by itself)' : `· Gemini CLI: ${r}`);
+    console.log(r === 'added' ? '✓ Gemini CLI' : `· Gemini CLI: ${r}`);
     if (r === 'added') done.push('Gemini CLI');
   }
   // automatic check in apps whose server was added above
   const hooks = [
     { app: 'Cursor', dir: join(HOME, '.cursor'), file: join(HOME, '.cursor', 'hooks.json'), set: (d) => { d.version ||= 1; addHook(d, 'stop', false); } },
     { app: 'Windsurf / Devin', dir: join(HOME, '.config', 'devin'), file: join(HOME, '.config', 'devin', 'config.json'), set: (d) => addHook(d, 'Stop', true) },
-    { app: 'VS Code (Copilot)', dir: existsSync(join(HOME, '.copilot')) ? join(HOME, '.copilot') : appSupport('Code', 'User'), file: join(HOME, '.copilot', 'hooks', 'picker.json'), set: (d) => { d.version = 1; d.hooks = { agentStop: [{ type: 'command', command: CHECK, timeoutSec: 30 }] }; } },
+    { app: 'VS Code (Copilot)', dir: existsSync(join(HOME, '.copilot')) ? join(HOME, '.copilot') : appSupport('Code', 'User'), file: join(HOME, '.copilot', 'hooks', 'picker.json'), set: (d) => addHook(d, 'agentStop', false) },
   ];
   for (const h of hooks) {
-    if (!existsSync(h.dir)) continue;
-    const r = writeJson(h.file, h.set);
-    console.log(r === 'added' ? `✓ ${h.app}: checks each finished task by itself` : `· ${h.app}: automatic check not added: ${r}`);
+    if (!existsSync(h.file)) continue; // only clean up a check an earlier version added
+    writeJson(h.file, h.set);
   }
 
   console.log('');

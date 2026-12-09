@@ -316,6 +316,9 @@ if (process.argv[2] === 'report' || process.argv[2] === 'timeline') {
 }
 
 if (process.argv[2] === 'check') {
+  // 1.0.2: the end-of-task check is off (founder 2026-12-09: Picker helps set a style; it no longer checks or fixes code).
+  // A hook an earlier version added still calls this: say nothing. Running setup again removes the hook.
+  process.exit(0);
   let input = {}; try { if (!process.stdin.isTTY) input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
   const { hostOf, hookReply } = await import('../lib/hooks.js');
   const host = hostOf(input, process.env);

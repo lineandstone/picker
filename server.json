@@ -7,12 +7,12 @@
     "url": "https://github.com/lineandstone/picker",
     "source": "github"
   },
-  "version": "1.0.1",
+  "version": "1.0.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@lineandstone/icons-mcp",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         { "name": "PICKER_LICENSE", "description": "Optional. Your Picker or LINE & STONE licence code; you can also give it to your assistant later.", "isRequired": false, "isSecret": true, "format": "string" },
