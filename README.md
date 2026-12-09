@@ -2,7 +2,12 @@
 
 Built for AI workflows. When an AI assistant writes your UI, it often mixes icons from several libraries. Picker finds the mix and makes every icon come from one library: Lucide, Heroicons, Tabler, Phosphor, Feather, Material or LINE & STONE.
 
-> 1.0 beta. Install with `npx -y @lineandstone/icons-mcp@next`. The current stable release is Icon Picker 0.3.x.
+## What Picker works with
+
+- **Web front-ends:** React, Next.js, Vue, Nuxt, Svelte, SvelteKit, Astro, plain HTML/CSS, Tailwind CSS (CSS, SCSS, JSX/TSX, Vue, Svelte and Astro files).
+- **Not yet:** native iOS (Swift, SwiftUI), Android (Kotlin, Compose) and Flutter apps. In those projects Picker says so plainly and does not propose or check a style.
+- Folders such as `docs/`, `design/` or `mockups/` are never read as your app's style. A `website/` next to your app is read on its own, so the two styles do not mix. To leave out any other folder, list it in `.pickerignore`.
+- The automatic check after each task runs only in projects where you saved a style. Elsewhere it stays silent, apart from one short first look in a web project.
 
 **Claude Code plugin:** `/plugin install picker --marketplace lineandstone/picker`
 

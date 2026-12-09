@@ -3,7 +3,7 @@
 // Keeps the icons in an AI-built UI in one style. The project scan runs on this computer;
 // only icon names, library ids, the licence code and an install id go to the Picker server.
 import '../lib/proxy.js';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
@@ -323,7 +323,11 @@ if (process.argv[2] === 'check') {
   const root = resolve(input.cwd || (Array.isArray(input.workspace_roots) && input.workspace_roots[0]) || process.env.DEVIN_PROJECT_DIR || process.env.GEMINI_PROJECT_DIR || process.env.CURSOR_PROJECT_DIR || process.cwd());
   if (host && !hooked().includes(host)) { config().hooks = [...new Set([...(config().hooks || []), host])]; save(); }
   const { changedFiles } = await import('../lib/checkui.js');
-  const { isFirstLook } = await import('../lib/checkui.js');
+  const { isFirstLook, webProject } = await import('../lib/checkui.js');
+  // The automatic check works only where the user saved a style; elsewhere it stays silent, except one first look
+  // in a folder that is clearly a web front-end (12-09: it spoke up in an iOS app because of docs HTML).
+  const savedStyle = existsSync(join(root, '.picker', 'style.json'));
+  if (!savedStyle && !(isFirstLook(root) && webProject(root))) process.exit(0);
   const files = changedFiles(root);
   if ((!files || !files.length) && !isFirstLook(root)) process.exit(0); // no Git or no UI change: nothing to do (unless it is Picker's first look here)
   const r = await checkUi({ path: root, files, auto: true }, V).catch(() => null);

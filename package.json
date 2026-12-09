@@ -1,15 +1,47 @@
 {
   "name": "@lineandstone/icons-mcp",
-  "version": "1.0.1",
-  "description": "Picker by LINE & STONE: keeps the UI your AI coding assistant writes in your project's own style: icon library, spacing, corners and text sizes. Runs locally. Built for AI workflows.",
+  "version": "1.0.2",
+  "description": "Picker by LINE & STONE: keeps the UI your AI coding assistant writes in your project's own style: icon library, spacing, corners and text sizes. For web front-ends (React, Next.js, Vue, Svelte, Astro, HTML/CSS, Tailwind). Runs locally. Built for AI workflows.",
   "type": "module",
-  "bin": { "lineandstone-icons-mcp": "bin/server.js" },
-  "files": ["bin/", "lib/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt", "TRADEMARKS.md"],
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node test/compat.js && node test/scan.js && node test/locate.js && node test/uninstall.js" },
-  "keywords": ["mcp", "model-context-protocol", "icons", "lucide", "heroicons", "tabler", "phosphor", "feather", "material", "icon-consistency", "cursor", "claude", "lineandstone", "picker"],
+  "bin": {
+    "lineandstone-icons-mcp": "bin/server.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "data/",
+    "README.md",
+    "LICENSE",
+    "LICENSE-ICONS-FREE.txt",
+    "TRADEMARKS.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/compat.js && node test/scan.js && node test/locate.js && node test/uninstall.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "icons",
+    "lucide",
+    "heroicons",
+    "tabler",
+    "phosphor",
+    "feather",
+    "material",
+    "icon-consistency",
+    "cursor",
+    "claude",
+    "lineandstone",
+    "picker"
+  ],
   "homepage": "https://lineandstoneco.com/tools/mcp/",
-  "repository": { "type": "git", "url": "git+https://github.com/lineandstone/picker.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lineandstone/picker.git"
+  },
   "author": "LINE & STONE (Pin Huang)",
   "license": "SEE LICENSE IN LICENSE",
   "mcpName": "io.github.lineandstone/icons-mcp"
