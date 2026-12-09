@@ -24,6 +24,7 @@
       "command": "npx",
       "args": [
         "-y",
+        "--global",
         "@lineandstone/icons-mcp"
       ]
     }
