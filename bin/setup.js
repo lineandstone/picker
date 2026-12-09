@@ -33,7 +33,9 @@ function writeJson(file, mutate) {
   return 'added';
 }
 
-const CHECK = `npx -y ${PKG} check`;
+// --global: npx must not read the project's package.json (an "overrides" entry there makes npx fail with EOVERRIDE before Picker starts).
+// The working folder stays the project, and nothing is installed globally (tested with npm 10).
+const CHECK = `npx -y --global ${PKG} check`;
 // Add (or replace) Picker's check under one hook event. nested: Claude Code style { hooks: [ {type, command} ] } groups.
 function addHook(d, event, nested, extra = {}) {
   const list = ((d.hooks ||= {})[event] ||= []);
@@ -58,8 +60,8 @@ export async function setup(arg) {
   console.log('');
 
   // 2. the apps
-  const base = { command: 'npx', args: ['-y', PKG], ...(env ? { env } : {}) };
-  const winWrap = { command: 'cmd', args: ['/c', 'npx', '-y', PKG], ...(env ? { env } : {}) };
+  const base = { command: 'npx', args: ['-y', '--global', PKG], ...(env ? { env } : {}) };
+  const winWrap = { command: 'cmd', args: ['/c', 'npx', '-y', '--global', PKG], ...(env ? { env } : {}) };
   const apps = [
     { name: 'Cursor', dir: join(HOME, '.cursor'), file: join(HOME, '.cursor', 'mcp.json'), set: (d) => { (d.mcpServers ||= {})[NAME] = base; } },
     { name: 'Claude Desktop', dir: appSupport('Claude'), file: appSupport('Claude', 'claude_desktop_config.json'), set: (d) => { (d.mcpServers ||= {})[NAME] = WIN ? winWrap : base; } },
@@ -78,7 +80,7 @@ export async function setup(arg) {
     const sh = { stdio: 'ignore', shell: WIN };
     execFileSync('claude', ['--version'], sh);
     try { execFileSync('claude', ['mcp', 'remove', '-s', 'user', NAME], sh); } catch {}
-    execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+    execFileSync('claude', ['mcp', 'add', '-s', 'user', NAME, ...(env ? ['-e', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', '--global', PKG], sh);
     WROTE.push('~/.claude.json (claude mcp add)');
     // Check at the end of each task with a hook: runs on this computer, outside the AI, and says nothing when all is fine
     const r = writeJson(join(HOME, '.claude', 'settings.json'), (d) => addHook(d, 'Stop', true));
@@ -91,14 +93,16 @@ export async function setup(arg) {
     const sh = { stdio: 'ignore', shell: WIN };
     const cdir = process.env.CODEX_HOME || join(HOME, '.codex'), ctoml = join(cdir, 'config.toml');
     const codexToml = () => { // the entry `codex mcp add` writes, added by hand; an existing Picker entry is left as is
-      const t = existsSync(ctoml) ? readFileSync(ctoml, 'utf8') : '';
-      if (!t.includes(`[mcp_servers.${NAME}]`)) writeFileSync(ctoml, (t && !t.endsWith('\n') ? t + '\n' : t) + `\n[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "${PKG}"]\n${env ? `env = { LS_ICONS_DIR = ${JSON.stringify(env.LS_ICONS_DIR)} }\n` : ''}`);
+      let t = existsSync(ctoml) ? readFileSync(ctoml, 'utf8') : '';
+      // an older Picker block (without --global) is replaced, so running setup again fixes it
+      if (t.includes(`[mcp_servers.${NAME}]`) && !/"--global"/.test(t.split(`[mcp_servers.${NAME}]`)[1].split('\n[')[0])) t = t.replace(new RegExp(`\\n?\\[mcp_servers\\.${NAME}\\]\\n(?:(?!\\[)[^\\n]*\\n?)*`), '\n');
+      if (!t.includes(`[mcp_servers.${NAME}]`)) writeFileSync(ctoml, (t && !t.endsWith('\n') ? t + '\n' : t) + `\n[mcp_servers.${NAME}]\ncommand = "npx"\nargs = ["-y", "--global", "${PKG}"]\n${env ? `env = { LS_ICONS_DIR = ${JSON.stringify(env.LS_ICONS_DIR)} }\n` : ''}`);
       WROTE.push('~/.codex/config.toml');
     };
     try { execFileSync('codex', ['--version'], sh); } catch (e) { if (!existsSync(cdir)) throw e; try { codexToml(); } catch { CODEX_BLOCKED.push('Codex'); throw new Error('blocked'); } throw Object.assign(new Error('toml'), { toml: true }); }
     try { execFileSync('codex', ['mcp', 'remove', NAME], sh); } catch {}
     try {
-      execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', PKG], sh);
+      execFileSync('codex', ['mcp', 'add', NAME, ...(env ? ['--env', `LS_ICONS_DIR=${env.LS_ICONS_DIR}`] : []), '--', 'npx', '-y', '--global', PKG], sh);
       WROTE.push('~/.codex/config.toml (codex mcp add)');
     } catch { try { codexToml(); } catch { CODEX_BLOCKED.push('Codex'); throw new Error('blocked'); } } // e.g. run from inside Codex's own sandbox (found 12-08): write the same entry directly
     const r = writeJson(join(process.env.CODEX_HOME || join(HOME, '.codex'), 'hooks.json'), (d) => addHook(d, 'Stop', true));
