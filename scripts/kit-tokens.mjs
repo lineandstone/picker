@@ -18,7 +18,7 @@ const files = (s, pre) => {
 const s = buildSpec({ kit: id, _dirs: [dir] });
 if (s.error || !s.kit?.full) { console.error('kit not read', id, s.error); process.exit(1); }
 files(s, 'tokens/');
-write('DESIGN.md', designMd(s, [...(s.dark ? ['tokens/tokens.dark.json'] : []), `web/lineandstone-${id}.css`, `web/lineandstone-${id}.tailwind.js`, 'mobile/ (SwiftUI and Compose)']).replace('design/tokens.json', 'tokens/tokens.json'));
+write('DESIGN.md', designMd(s, [...(s.dark ? ['tokens/tokens.dark.json'] : []), `web/lineandstone-${id}.css`, `web/lineandstone-${id}.tailwind.js`, 'mobile/ (SwiftUI and Compose)'], { tokens: 'tokens/tokens.json' }));
 // Mono has several colour pairs: one token set per pair
 for (const p of kit.pairs || []) {
   const colours = Object.fromEntries(Object.keys(p.light || {}).map((n) => [n, { light: p.light[n], dark: p.dark?.[n] }]));

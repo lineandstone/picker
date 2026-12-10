@@ -85,3 +85,20 @@ p.kill(); console.log('design OK');
 // without the server's product info the offer shows no price, only the link
 { const C = await import('../lib/catalog.js'), N = await import('../lib/names.js'); N.setAliases({ lucide: { 'loader-2': 'loader' } }); N.setProducts({});
   const o = C.mapIcons({ names: ['Loader2', 'X'], library: 'lucide' }).offer; assert.ok(o && !/\$/.test(o) && /icon pack covers/.test(o), o); }
+// 同频 test fixes (12-10): contrast roles, pill corners, CJK fallback, unique names, tokens sentence
+{ const D = await import('../lib/design.js');
+  const s = D.buildSpec({ name: 'Tongpin', date: '2026-12-10', colours: { brand: '#203c2e', 'brand-2': { light: '#ddf58c', dark: '#ddf58c' }, text: { light: '#19271f', dark: '#eceef0' }, surface: { light: '#edf3e9', dark: '#121417' } }, corners: { medium: 999 }, type: { heading_font: 'Outfit', body_font: 'Inter' } });
+  assert.equal(s.name, 'Tongpin · own style · 2026-12-10');
+  assert.equal(s.radius.style, 'pill'); assert.ok(s.radius.levels.small < 100 && s.radius.levels.medium < 100, JSON.stringify(s.radius.levels));
+  assert.ok(s.colours['on-brand-2'] && D.contrast(s.colours['on-brand-2'].dark, '#ddf58c') >= 4.5, 'on-brand-2 readable in dark');
+  assert.ok(D.contrast(s.colours['on-brand'].light, '#203c2e') >= 4.5);
+  assert.ok(/PingFang SC/.test(s.type.heading) && /^Outfit, /.test(s.type.heading));
+  const md = D.designMd(s, [], { tokens: null });
+  assert.ok(!/tokens\.json/.test(md), 'no tokens sentence without the file');
+  assert.ok(/tag:\n(.*\n)*?\s+textColor: "\{colors.on-brand-2\}"/.test(md));
+  assert.ok(/Outfit has no Chinese/.test(md));
+  assert.ok(/tokens\.json/.test(D.designMd(s, [])));
+  const low = D.buildSpec({ colours: { text: '#999999', surface: '#ffffff' } });
+  assert.ok(low.contrast.length === 1 && /text on surface 2\.8/.test(low.notes.join(' ')), JSON.stringify(low.contrast));
+  assert.equal(D.buildSpec({ kit: 'celadon', date: false }).name, null);
+  console.log('tongpin fixes OK'); }
