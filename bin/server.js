@@ -13,6 +13,7 @@ import { previewStyle } from '../lib/stylepreview.js';
 import { exportIcons } from '../lib/export.js';
 import { post } from '../lib/api.js';
 import { setAliases, ALIASES } from '../lib/names.js';
+import { project, setProject } from '../lib/config.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'));
@@ -45,7 +46,7 @@ const TOOLS = [
   { name: 'get_icon', description: 'Get one LINE & STONE icon ready to paste: inline SVG, or a React / Vue component usage if a LINE & STONE icon package is installed. Locked icons return a preview and buy link instead; do not substitute a hand-drawn icon.',
     inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Icon name from search_icons, e.g. agent-pause' }, strokeWidth: { type: 'number', enum: [1, 1.25, 1.5], description: 'Default 1. Keep one weight per screen.' }, format: { type: 'string', enum: ['svg', 'react', 'vue'], description: 'Default: component if @lineandstone/icons-react or -vue is in package.json, else svg' }, size: { type: 'number', description: 'Pixel size, default 24' } }, required: ['name'] } },
   { name: 'map_icons', description: 'Map icon names from another library (Lucide, Heroicons, Tabler, Phosphor, Feather, Material, react-icons) to LINE & STONE in one call. Works offline. Use it as a lookup table when moving a project to LINE & STONE icons; the user\'s AI makes the code changes.',
-    inputSchema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Icon names as written in the code' }, library: { type: 'string', description: 'Optional: lucide, heroicons, tabler, phosphor, feather or material' } }, required: ['names'] } },
+    inputSchema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Icon names as written in the code' }, library: { type: 'string', description: 'Optional: lucide, heroicons, tabler, phosphor, feather or material' }, path: PATH }, required: ['names'] } },
   { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
   { name: 'picker_status', description: 'Show the Picker version and which LINE & STONE assets this computer has (free icons, the full icon set, style kits) and where they came from.', inputSchema: { type: 'object', properties: {} } },
 ];
@@ -70,7 +71,7 @@ async function call(name, a = {}) {
   switch (name) {
     case 'search_icons': await aliases(); return search(a);
     case 'get_icon': return getIcon(a);
-    case 'map_icons': if (!(await aliases())) return { error: 'offline', summary: 'Picker could not reach its server to look up icon names. Search by meaning instead (search_icons).', fix: 'If the AI tool runs in a sandbox with limited internet, allow picker-api.lineandstoneco.com.' }; return mapIcons(a);
+    case 'map_icons': if (!(await aliases())) return { error: 'offline', summary: 'Picker could not reach its server to look up icon names. Search by meaning instead (search_icons).', fix: 'If the AI tool runs in a sandbox with limited internet, allow picker-api.lineandstoneco.com.' }; { const r = mapIcons(a); if (r.offer) { const root = resolve(a.path || process.cwd()); if (project(root).iconOffer) delete r.offer; else setProject(root, { iconOffer: new Date().toISOString().slice(0, 10) }); } return r; }
     case 'list_categories': return listCategories();
     case 'start_style': return questions(a);
     case 'save_style': { const r = saveStyle(a); if (r.spec) { const p = previewStyle({ spec: r.spec, path: a.path }); r.preview = p.page; delete r.spec; } return r; }

@@ -42,7 +42,7 @@ if (existsSync(OLD)) {
   for (const [t, a] of CALLS) {
     const [x, y] = [await o.tool(t, a), await n.tool(t, a)];
     // 2.0 changed only map_icons' guidance (ask before mixing two icon sets); the lookup results must stay the same
-    const strip = (r) => { const j = JSON.parse(JSON.stringify(r).replace(/utm_campaign=(icons-mcp|picker)/g, 'utm_campaign=X')); if (t === 'map_icons') { delete j.next; delete j.ask; delete j.decision; } return j; };
+    const strip = (r) => { const j = JSON.parse(JSON.stringify(r).replace(/utm_campaign=(icons-mcp|picker)/g, 'utm_campaign=X')); if (t === 'map_icons') { delete j.next; delete j.ask; delete j.decision; delete j.offer; } return j; };
     assert.deepEqual(strip(y), strip(x), `${t} ${JSON.stringify(a)} differs from 0.3.x`);
   }
   o.kill(); console.log(`same answers as 0.3.x for ${CALLS.length} calls`);
@@ -54,4 +54,7 @@ for (const t of ['check_ui', 'fix_style', 'unify_icons', 'propose_style', 'picke
 // all-or-nothing: a set that would end up mixed asks first; a set that fully switches does not
 const mixed = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'Twitter'] }), whole = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'X'] });
 assert.match(mixed.ask, /Only 1 of 2 icons/); assert.equal(mixed.decision.noMatch[0], 'Twitter'); assert.ok(!whole.ask && /replace them all/.test(whole.next));
+// the paid-pack line is offered once per project, never again for the same project
+const proj = mkdtempSync(join(tmpdir(), 'picker-offer-')), o1 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj }), o2 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj });
+assert.match(o1.offer, /cover 1 of 2 icons here\. The full LINE & STONE icon pack \(\$49, pay once\) covers 2: https:\/\/lineandstoneco\.com\/pricing\//); assert.ok(o2.ask && !o2.offer);
 console.log('OK compat'); n.kill();
