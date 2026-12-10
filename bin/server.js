@@ -51,8 +51,8 @@ const TOOLS = [
   { name: 'picker_status', description: 'Show the Picker version and which LINE & STONE assets this computer has (free icons, the full icon set, style kits) and where they came from.', inputSchema: { type: 'object', properties: {} } },
 ];
 const instructions = () => [
-  'Picker by LINE & STONE helps the user set down one design spec for the project and gives their AI the LINE & STONE icons and style kits to apply it. Picker does not read or change code; you do, with the user\'s agreement. Keep replies short: one line, one question at most.',
-  'Spec: when the user wants to set up or change the project\'s style, call start_style, read the project for what it already has, ask only the open questions (defaults first), then save_style. Offer preview_style once.',
+  'Picker by LINE & STONE helps the user set down one design spec for the project, from the icons, colours and sizes the project already uses. LINE & STONE icons and style kits are optional: offer them only when the user wants new icons or colours. Picker does not read or change code; you do, with the user\'s agreement. Keep replies short: one line, one question at most.',
+  'Spec: when the user wants to set up or change the project\'s style, call start_style, read the project for what it already has (its own icon set and colours are the defaults), ask only the open questions, then save_style. Offer preview_style once.',
   'Icons: to add or switch icons, use search_icons or map_icons, then export_icons for the platform (or get_icon for one). Use only icons these tools return; never draw SVG icons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   'Kits: list_kits shows them; a kit the user bought is read from their download in Downloads.',
   'Always answer the user in the language they write to you in.',

@@ -10,7 +10,7 @@ manifest = {
   "name": "lineandstone-icons",
   "display_name": "Picker by LINE & STONE",
   "version": pkg["version"],
-  "description": "Set down one design spec for your project and give your AI LINE & STONE icons and style kits. Free.",
+  "description": "Set down one design spec for your project from the icons and colours it already uses; LINE & STONE icons and style kits optional. Free.",
   "long_description": "Say \"set up this project's design spec\": your assistant reads what the project already has and asks only what is open (colours by role, spacing, corners, type, icons). Picker writes DESIGN.md, DTCG design tokens, theme files (CSS, Tailwind, SwiftUI, Compose) and a short Design section in the rules your AI reads, and shows the result on sample screens. It also hands your assistant LINE & STONE icons (SVG, React, Vue, iOS, Android) and style kits. Picker reads no code and uploads nothing. Free.",
   "author": {"name": "LINE & STONE", "email": "lineandstoneco@gmail.com", "url": "https://lineandstoneco.com"},
   "homepage": "https://lineandstoneco.com/tools/mcp/",

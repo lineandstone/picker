@@ -1,15 +1,49 @@
 {
   "name": "@lineandstone/icons-mcp",
   "version": "2.0.0",
-  "description": "Picker by LINE & STONE: helps you set down one design spec for your project (DESIGN.md, DTCG tokens, CSS/Tailwind/SwiftUI/Compose theme files, rules for your AI) and hands your AI coding assistant LINE & STONE icons and style kits. Free. Built for AI workflows.",
+  "description": "Picker by LINE & STONE: helps your AI set down one design spec for your project from the icons and colours it already uses (DESIGN.md, DTCG tokens, CSS/Tailwind/SwiftUI/Compose theme files, rules for your AI). LINE & STONE icons and style kits are there if you want them. Free. Built for AI workflows.",
   "type": "module",
-  "bin": { "lineandstone-icons-mcp": "bin/server.js" },
-  "files": ["bin/", "lib/", "data/", "README.md", "LICENSE", "LICENSE-ICONS-FREE.txt", "TRADEMARKS.md"],
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node test/compat.js && node test/locate.js && node test/uninstall.js && node test/design.js" },
-  "keywords": ["mcp", "model-context-protocol", "design-md", "design-tokens", "dtcg", "design-system", "style-guide", "tailwind", "swiftui", "jetpack-compose", "icons", "lucide", "cursor", "claude", "lineandstone", "picker"],
+  "bin": {
+    "lineandstone-icons-mcp": "bin/server.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "data/",
+    "README.md",
+    "LICENSE",
+    "LICENSE-ICONS-FREE.txt",
+    "TRADEMARKS.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node test/compat.js && node test/locate.js && node test/uninstall.js && node test/design.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "design-md",
+    "design-tokens",
+    "dtcg",
+    "design-system",
+    "style-guide",
+    "tailwind",
+    "swiftui",
+    "jetpack-compose",
+    "icons",
+    "lucide",
+    "cursor",
+    "claude",
+    "lineandstone",
+    "picker"
+  ],
   "homepage": "https://lineandstoneco.com/tools/mcp/",
-  "repository": { "type": "git", "url": "git+https://github.com/lineandstone/picker.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lineandstone/picker.git"
+  },
   "author": "LINE & STONE (Pin Huang)",
   "license": "SEE LICENSE IN LICENSE",
   "mcpName": "io.github.lineandstone/icons-mcp"

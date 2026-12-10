@@ -1,6 +1,6 @@
 # Picker by LINE & STONE
 
-Built for AI workflows. Picker helps you set down one design spec for your project (colours by role, spacing, corners, type, icons) and hands it to your AI coding assistant as files it follows. It also gives your assistant LINE & STONE icons and style kits in the form your platform uses. Your assistant reads and edits the code; Picker never does.
+Built for AI workflows. Picker helps you set down one design spec for your project (colours by role, spacing, corners, type, icons) and hands it to your AI coding assistant as files it follows. It starts from what your project already uses: your own icon set and colours work as they are. If you want new ones, LINE & STONE icons and style kits are there, in the form your platform uses. Your assistant reads and edits the code; Picker never does.
 
 Picker is free.
 

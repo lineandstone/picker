@@ -11,7 +11,7 @@
     {
       "name": "picker",
       "source": "./plugins/picker",
-      "description": "Helps you set down one design spec for your project and hands your AI assistant LINE & STONE icons and style kits. Free, runs locally.",
+      "description": "Helps your AI set down one design spec for your project from the icons and colours it already uses. LINE & STONE icons and style kits if you want them. Free, runs locally.",
       "homepage": "https://lineandstoneco.com/picker/",
       "category": "design"
     }
