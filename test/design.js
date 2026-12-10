@@ -79,3 +79,6 @@ if (KIT) {
   console.log('full kit from Downloads: OK');
 }
 p.kill(); console.log('design OK');
+// without the server's product info the offer shows no price, only the link
+{ const C = await import('../lib/catalog.js'), N = await import('../lib/names.js'); N.setAliases({ lucide: { 'loader-2': 'loader' } }); N.setProducts({});
+  const o = C.mapIcons({ names: ['Loader2', 'X'], library: 'lucide' }).offer; assert.ok(o && !/\$/.test(o) && /icon pack covers/.test(o), o); }

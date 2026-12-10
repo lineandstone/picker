@@ -12,7 +12,7 @@ import { questions, saveStyle, listKits } from '../lib/design.js';
 import { previewStyle } from '../lib/stylepreview.js';
 import { exportIcons } from '../lib/export.js';
 import { post } from '../lib/api.js';
-import { setAliases, ALIASES } from '../lib/names.js';
+import { setAliases, setProducts, ALIASES } from '../lib/names.js';
 import { project, setProject } from '../lib/config.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -63,7 +63,7 @@ let ALIAS_TRY = 0;
 async function aliases() {
   if (Object.keys(ALIASES).length) return true;
   if (Date.now() - ALIAS_TRY < 60e3) return false; ALIAS_TRY = Date.now();
-  const r = await post('/v1/aliases', {}, V); if (r.libraries) setAliases(r.libraries);
+  const r = await post('/v1/aliases', {}, V); if (r.libraries) setAliases(r.libraries); if (r.products) setProducts(r.products);
   return !!r.libraries;
 }
 const DOWNLOADS = 'https://lineandstoneco.com/updates/';

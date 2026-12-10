@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 const OLD_ALIASES = JSON.parse(readFileSync(join(dirname(resolve(OLD)), '../data/aliases.json'), 'utf8')).libraries;
 const stub = createServer((req, res) => {
   if (req.url !== '/v1/aliases') return req.socket.destroy(); // everything else behaves as offline
-  res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ libraries: OLD_ALIASES }));
+  res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ libraries: OLD_ALIASES, products: { iconPack: { name: 'Test pack', price: '$1', terms: 'test terms', url: 'https://example.test/buy/#here' } } }));
 }).listen(0); await new Promise((r) => stub.on('listening', r)); stub.unref();
 const env = { ...process.env, PICKER_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'picker-')), PICKER_API: 'http://127.0.0.1:' + stub.address().port }; delete env.LS_ICONS_DIR;
 function server(file) {
@@ -56,5 +56,6 @@ const mixed = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'Twitte
 assert.match(mixed.ask, /Only 1 of 2 icons/); assert.equal(mixed.decision.noMatch[0], 'Twitter'); assert.ok(!whole.ask && /replace them all/.test(whole.next));
 // the paid-pack line is offered once per project, never again for the same project
 const proj = mkdtempSync(join(tmpdir(), 'picker-offer-')), o1 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj }), o2 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj });
-assert.match(o1.offer, /cover 1 of 2 icons here\. The full LINE & STONE icon pack \(\$49, pay once\) covers 2: https:\/\/lineandstoneco\.com\/pricing\//); assert.ok(o2.ask && !o2.offer);
+// name, price and link come from the server (never from this package)
+assert.equal(o1.offer, 'Free LINE & STONE icons cover 1 of 2 icons here. The full Test pack ($1, test terms) covers 2: https://example.test/buy/?utm_source=mcp&utm_medium=tool&utm_campaign=picker#here'); assert.ok(o2.ask && !o2.offer);
 console.log('OK compat'); n.kill();
