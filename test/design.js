@@ -32,7 +32,10 @@ for (const f of ['DESIGN.md', 'design/tokens.json', 'design/tokens.dark.json', '
 assert.ok(!existsSync(join(web, 'design/Theme.swift')), 'no SwiftUI file in a web project');
 assert.ok(!existsSync(join(web, 'AGENTS.md')), 'AGENTS.md only made when the project has no rules file');
 const md = readFileSync(join(web, 'DESIGN.md'), 'utf8');
-assert.match(md, /\| danger \| #b00020 \| #ff8a80 \|/); assert.match(md, KIT ? /LINE & STONE Celadon\.\n/ : /LINE & STONE Celadon \(base colours\)/); assert.match(md, /button full/);
+// Google Stitch DESIGN.md format: YAML front matter first, canonical sections in order
+assert.ok(md.startsWith('---\nversion: alpha\n')); assert.match(md, /\n  danger: "#b00020"\n/); assert.match(md, /\n  dark:\n[\s\S]*\n    danger: "#ff8a80"\n/); assert.match(md, /primary: "\{colors\.brand\}"/);
+{ const order = ['## Overview', '## Colors', '## Typography', '## Layout', '## Elevation & Depth', '## Shapes', '## Components', "## Do's and Don'ts"].map((h) => md.indexOf(h)); assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'sections in Stitch order'); }
+assert.match(md, KIT ? /LINE & STONE Celadon\. / : /LINE & STONE Celadon \(base colours\)/); assert.match(md, /button full/);
 const claude = readFileSync(join(web, 'CLAUDE.md'), 'utf8');
 assert.match(claude, /Use pnpm\./); assert.equal(claude.match(/<!-- picker:style -->/g).length, 1);
 const tok = JSON.parse(readFileSync(join(web, 'design/tokens.json'), 'utf8'));
@@ -42,7 +45,7 @@ assert.ok(existsSync(new URL(s1.preview).pathname), 'preview page written');
 // saving again replaces Picker's own files and keeps one Design section
 const s2 = await tool('save_style', { ...answers, corners: { style: 'sharp' } });
 assert.ok(s2.files); assert.equal(readFileSync(join(web, 'CLAUDE.md'), 'utf8').match(/<!-- picker:style -->/g).length, 1);
-assert.match(readFileSync(join(web, 'DESIGN.md'), 'utf8'), /Style: sharp/);
+assert.match(readFileSync(join(web, 'DESIGN.md'), 'utf8'), /Corner style: sharp/);
 // a DESIGN.md the user wrote is not replaced without asking
 const own = mkdtempSync(join(tmpdir(), 'picker-own-')); writeFileSync(join(own, 'DESIGN.md'), '# Mine\n');
 const s3 = await tool('save_style', { path: own });
