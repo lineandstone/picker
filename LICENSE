@@ -22,15 +22,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-2. Icons and icon data (data/): NOT MIT.
+2. Icons, kit colours and their data (data/): NOT MIT.
    - The 100 free icons in data/free.json: the 50 Essentials are CC BY 4.0
      (https://creativecommons.org/licenses/by/4.0/); the other 50 are under the
      LINE & STONE Free License 1.0. Both need the credit "Icons by LINE & STONE -
      lineandstoneco.com". See LICENSE-ICONS-FREE.txt.
    - data/index.json lists names, categories and keywords of the full set so
      your assistant can find icons; it contains no paid icon artwork.
-   - Paid icons are never included in this package. When you point LS_ICONS_DIR
-     at your own LINE & STONE download, they stay under the licence you bought.
+   - data/kits-base.json holds the free base colours (4 per kit) of the
+     LINE & STONE style kits. Use them in your own projects; do not repackage
+     or sell them as a palette or kit.
+   - Paid icons and full style kits are never included in this package. When
+     Picker reads your own LINE & STONE download, it stays under the licence
+     you bought.
    - The LINE & STONE name and logo are not covered by either licence.
 
 3. Names and marks: NOT licensed. "Picker", "Picker by LINE & STONE",
