@@ -140,7 +140,7 @@ export async function setup(arg) {
 
   console.log('');
   if (WROTE.length) console.log(`Picker wrote only these files (a .bak copy of each one that was already there):\n${WROTE.map((f) => `  ${f}`).join('\n')}\n`);
-  if (done.length) console.log(`Done. Restart ${done.join(', ')}, open a project and say: "set up this project's design spec".`);
+  if (done.length) console.log(`Done. Restart ${done.join(', ')}. Then just work as usual: the first time your AI is about to change the look of a project without a design spec, it asks whether to set one up. You only say yes or no.`);
   else console.log('No AI app found on this computer (Cursor, Claude Code, Codex, Gemini CLI, Claude Desktop, Windsurf, VS Code).\nSee https://lineandstoneco.com/tools/mcp/ for other apps.');
   console.log(`To take Picker off again, with nothing left behind: npx -y ${PKG} uninstall`);
   console.log('Picker by LINE & STONE · https://lineandstoneco.com/picker/');

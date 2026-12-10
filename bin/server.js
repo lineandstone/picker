@@ -4,7 +4,7 @@
 // and hands over LINE & STONE icons and style kits in the form each platform uses. The user's own AI reads and edits
 // the code. Everything runs on this computer; Picker reads no project code and uploads nothing.
 import '../lib/proxy.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { search, getIcon, mapIcons, listCategories, unlockInfo, INDEX, freeCount } from '../lib/catalog.js';
@@ -33,7 +33,7 @@ const ANSWERS = {
 };
 const TOOLS = [
   { name: 'start_style', description: 'Call this first when the user wants to set up, define, write down or change their project\'s design spec or style (DESIGN.md, design tokens, theme), or to try a LINE & STONE style kit. Returns the questions with defaults and the kits; you read the project first and fill in what it already has, then ask the user only what is still open.',
-    inputSchema: { type: 'object', properties: { kit: ANSWERS.kit, path: PATH } } },
+    inputSchema: { type: 'object', properties: { kit: ANSWERS.kit, path: PATH, decline: { type: 'boolean', description: 'The user said no to setting up a spec: remember it for this project and do not ask again' } } } },
   { name: 'save_style', description: 'Write the agreed spec into the project: DESIGN.md, design/tokens.json (DTCG), theme files for the platforms the project has (CSS variables, Tailwind v4, SwiftUI, Jetpack Compose) and a short Design section in AGENTS.md / CLAUDE.md. Only after the user agreed to the answers.',
     inputSchema: { type: 'object', properties: { ...ANSWERS, platforms: { type: 'array', items: { type: 'string', enum: ['web', 'ios', 'android'] }, description: 'Default: found from the project files' }, tailwind: { type: 'boolean', description: 'Also write the Tailwind v4 theme (default: when the project uses Tailwind)' }, confirm: { type: 'boolean', description: 'Replace files Picker did not write (only after the user said yes)' } } } },
   { name: 'preview_style', description: 'Draw a style (the answers, or a kit) on sample web, iPhone and Android screens, light and dark, as a local page. Use it before save_style to let the user see a kit or their choices, or after to show the result. Does not change the project.',
@@ -48,10 +48,13 @@ const TOOLS = [
   { name: 'map_icons', description: 'Map icon names from another library (Lucide, Heroicons, Tabler, Phosphor, Feather, Material, react-icons) to LINE & STONE in one call. Works offline. Use it as a lookup table when moving a project to LINE & STONE icons; the user\'s AI makes the code changes.',
     inputSchema: { type: 'object', properties: { names: { type: 'array', items: { type: 'string' }, description: 'Icon names as written in the code' }, library: { type: 'string', description: 'Optional: lucide, heroicons, tabler, phosphor, feather or material' }, path: PATH }, required: ['names'] } },
   { name: 'list_categories', description: 'List the LINE & STONE icon categories with counts, how many icons are usable right now, and whether (and from where) the full set is unlocked.', inputSchema: { type: 'object', properties: {} } },
-  { name: 'picker_status', description: 'Show the Picker version and which LINE & STONE assets this computer has (free icons, the full icon set, style kits) and where they came from.', inputSchema: { type: 'object', properties: {} } },
+  { name: 'picker_status', description: 'Call before your first UI change in a project: says whether the project has a design spec (saved, none, or declined by the user), and gives the one line to ask when there is none. Also shows the Picker version and which LINE & STONE assets this computer has.', inputSchema: { type: 'object', properties: { path: PATH } } },
 ];
+// Does this project have a spec? saved = DESIGN.md (any, the user's own counts too), declined = the user said no here.
+const specState = (root) => (existsSync(join(root, 'DESIGN.md')) ? 'saved' : project(root).specDeclined ? 'declined' : 'none');
 const instructions = () => [
   'Picker by LINE & STONE helps the user set down one design spec for the project, from the icons, colours and sizes the project already uses. LINE & STONE icons and style kits are optional: offer them only when the user wants new icons or colours. Picker does not read or change code; you do, with the user\'s agreement. Keep replies short: one line, one question at most.',
+  'Ask first: before you write or change any UI in a project (pages, screens, components, styles), check once per conversation whether it has a design spec: call picker_status with the project path. If it says spec "none", ask the user this one line before you start, in their language: "This project has no design spec yet. Want me to set one up first? It takes about a minute." On yes, run the spec flow below, then carry on with their task. On no, call start_style with decline: true and carry on; never ask again in that project. If the spec is "saved" or "declined", do not ask.',
   'Spec: when the user wants to set up or change the project\'s style, call start_style, read the project for what it already has (its own icon set and colours are the defaults), ask only the open questions, then save_style. Offer preview_style once.',
   'Icons: to add or switch icons, use search_icons or map_icons, then export_icons for the platform (or get_icon for one). Use only icons these tools return; never draw SVG icons. Free LINE & STONE icons need the credit line "Icons by LINE & STONE - lineandstoneco.com" in the README or credits.',
   'Kits: list_kits shows them; a kit the user bought is read from their download in Downloads.',
@@ -73,12 +76,12 @@ async function call(name, a = {}) {
     case 'get_icon': return getIcon(a);
     case 'map_icons': if (!(await aliases())) return { error: 'offline', summary: 'Picker could not reach its server to look up icon names. Search by meaning instead (search_icons).', fix: 'If the AI tool runs in a sandbox with limited internet, allow picker-api.lineandstoneco.com.' }; { const r = mapIcons(a); if (r.offer) { const root = resolve(a.path || process.cwd()); if (project(root).iconOffer) delete r.offer; else setProject(root, { iconOffer: new Date().toISOString().slice(0, 10) }); } return r; }
     case 'list_categories': return listCategories();
-    case 'start_style': return questions(a);
+    case 'start_style': { const root = resolve(a.path || process.cwd()); if (a.decline) { setProject(root, { specDeclined: new Date().toISOString().slice(0, 10) }); return { summary: 'OK: Picker will not offer a design spec in this project again. The user can still ask for one any time.' }; } if (project(root).specDeclined) setProject(root, { specDeclined: null }); return questions(a); }
     case 'save_style': { const r = saveStyle(a); if (r.spec) { const p = previewStyle({ spec: r.spec, path: a.path }); r.preview = p.page; delete r.spec; } return r; }
     case 'preview_style': return previewStyle(a);
     case 'list_kits': return { kits: listKits(), note: 'Free: the 4 main colours of each kit. The full kit (every colour role light and dark, corners, type, icon size) and the full icon set come with a LINE & STONE purchase; put the download in Downloads and Picker finds it.', downloads: DOWNLOADS };
     case 'export_icons': return exportIcons(a);
-    case 'picker_status': { const u = unlockInfo(), kits = listKits().filter((k) => /full/.test(k.have)).map((k) => k.title); return { version: V, icons: u.unlocked ? `Full LINE & STONE set (${u.icons} icons) from ${u.from}` : `${freeCount} free LINE & STONE icons`, kits: kits.length ? kits : 'base colours only (free)', downloads: DOWNLOADS }; }
+    case 'picker_status': { const u = unlockInfo(), kits = listKits().filter((k) => /full/.test(k.have)).map((k) => k.title); const root = resolve(a.path || process.cwd()), spec = specState(root); return { version: V, spec, ...(spec === 'none' ? { ask: 'This project has no design spec yet. Want me to set one up first? It takes about a minute.' } : {}), icons: u.unlocked ? `Full LINE & STONE set (${u.icons} icons) from ${u.from}` : `${freeCount} free LINE & STONE icons`, kits: kits.length ? kits : 'base colours only (free)', downloads: DOWNLOADS }; }
   }
   throw Object.assign(new Error('Unknown tool: ' + name), { code: -32602 });
 }
@@ -112,7 +115,7 @@ if (process.argv[2] === 'activate') {
   const apps = [...new Set(said.join('\n').match(/\b(Claude Code|Claude Desktop|Cursor|Windsurf|Codex|Gemini CLI|VS Code|Zed|Cline|Devin)\b/g) || [])];
   log(apps.length ? `Picker is installed in ${apps.join(', ')}.` : 'Picker is installed.');
   log(`Picker is free and needs no activation. Your LINE & STONE icons and style kits download from ${DOWNLOADS} with your licence key; put the download in Downloads and Picker finds it.`);
-  log('Next: open a new chat (or restart your AI app) and say: "set up this project\'s design spec".');
+  log('Next: restart your AI app and work as usual. The first time your AI is about to change the look of a project without a design spec, it asks whether to set one up.');
   process.exit(0);
 }
 // 1.0.x added an end-of-task hook that runs `… check`. 2.0 does not check code: say nothing. Running setup removes the hook.

@@ -2,7 +2,7 @@
 // Usage: node test/compat.js [path to an icons-mcp 0.3.x checkout]  (default ../lineandstone/icons-mcp)
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -58,4 +58,9 @@ assert.match(mixed.ask, /Only 1 of 2 icons/); assert.equal(mixed.decision.noMatc
 const proj = mkdtempSync(join(tmpdir(), 'picker-offer-')), o1 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj }), o2 = await n.tool('map_icons', { names: ['Loader2', 'X'], path: proj });
 // name, price and link come from the server (never from this package)
 assert.equal(o1.offer, 'Free LINE & STONE icons cover 1 of 2 icons here. The full Test pack ($1, test terms) covers 2: https://example.test/buy/?utm_source=mcp&utm_medium=tool&utm_campaign=picker#here'); assert.ok(o2.ask && !o2.offer);
+// ask first: a project with no DESIGN.md says none (with the line to ask); declining is remembered; a DESIGN.md means saved
+{ const fresh = mkdtempSync(join(tmpdir(), 'picker-fresh-')); const st = await n.tool('picker_status', { path: fresh });
+  assert.equal(st.spec, 'none'); assert.match(st.ask, /no design spec yet/);
+  await n.tool('start_style', { path: fresh, decline: true }); assert.equal((await n.tool('picker_status', { path: fresh })).spec, 'declined');
+  writeFileSync(join(fresh, 'DESIGN.md'), '# Mine\n'); assert.equal((await n.tool('picker_status', { path: fresh })).spec, 'saved'); }
 console.log('OK compat'); n.kill();
