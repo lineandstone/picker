@@ -61,8 +61,8 @@ await tool('save_style', { path: and, colours: { brand: '#3366ff' } }); assert.m
 const pv = await tool('preview_style', { path: web, kit: 'aura' }); assert.ok(existsSync(pv.file)); assert.match(readFileSync(pv.file, 'utf8'), /LINE &amp; STONE Aura/);
 
 // icon export (free icons; paid ones are skipped with a reason)
-for (const [platform, check] of [['svg', (d) => existsSync(join(d, 'home.svg'))], ['react', (d) => /export function LsHome/.test(readFileSync(join(d, 'LsHome.tsx'), 'utf8')) && /LsHome/.test(readFileSync(join(d, 'index.ts'), 'utf8'))],
-  ['vue', (d) => existsSync(join(d, 'LsHome.vue'))], ['ios', (d) => JSON.parse(readFileSync(join(d, 'ls-home.imageset', 'Contents.json'), 'utf8')).properties['template-rendering-intent'] === 'template'],
+for (const [platform, check] of [['svg', (d) => { const t = readFileSync(join(d, 'home.svg'), 'utf8'); return /stroke-width="1.5"/.test(t) && !/stroke-stroke|\swidth=|\sheight=/.test(t); }], ['react', (d) => /export function LsHome/.test(readFileSync(join(d, 'LsHome.tsx'), 'utf8')) && /LsHome/.test(readFileSync(join(d, 'index.ts'), 'utf8'))],
+  ['vue', (d) => existsSync(join(d, 'LsHome.vue'))], ['ios', (d) => JSON.parse(readFileSync(join(d, 'ls-home.imageset', 'Contents.json'), 'utf8')).properties['template-rendering-intent'] === 'template' && /stroke-width="1.5" stroke-linecap="round"/.test(readFileSync(join(d, 'ls-home.imageset', 'ls-home.svg'), 'utf8'))],
   ['android', (d) => /<vector[\s\S]*android:pathData="M/.test(readFileSync(join(d, 'ic_ls_home.xml'), 'utf8'))]]) {
   const r = await tool('export_icons', { path: web, names: ['home', 'search', 'agent-pause'], platform, dir: 'out-' + platform });
   assert.ok(r.written.includes('home'), platform + ' ' + JSON.stringify(r)); assert.ok(check(join(web, 'out-' + platform)), platform);
