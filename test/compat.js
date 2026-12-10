@@ -41,7 +41,8 @@ if (existsSync(OLD)) {
   await o.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
   for (const [t, a] of CALLS) {
     const [x, y] = [await o.tool(t, a), await n.tool(t, a)];
-    const strip = (r) => JSON.parse(JSON.stringify(r).replace(/utm_campaign=(icons-mcp|picker)/g, 'utm_campaign=X'));
+    // 2.0 changed only map_icons' guidance (ask before mixing two icon sets); the lookup results must stay the same
+    const strip = (r) => { const j = JSON.parse(JSON.stringify(r).replace(/utm_campaign=(icons-mcp|picker)/g, 'utm_campaign=X')); if (t === 'map_icons') { delete j.next; delete j.ask; delete j.decision; } return j; };
     assert.deepEqual(strip(y), strip(x), `${t} ${JSON.stringify(a)} differs from 0.3.x`);
   }
   o.kill(); console.log(`same answers as 0.3.x for ${CALLS.length} calls`);
@@ -50,4 +51,7 @@ const mp = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'X', 'Load
 assert.deepEqual(mp.results.map((r) => r.to), ['search', 'close', 'loader', 'search', 'close', 'grid', null]);
 const st = await n.tool('picker_status', {}); assert.ok(st.version); assert.match(st.icons, /free LINE & STONE icons/);
 for (const t of ['check_ui', 'fix_style', 'unify_icons', 'propose_style', 'picker_activate']) assert.ok(!names.includes(t), t + ' is gone in 2.0');
+// all-or-nothing: a set that would end up mixed asks first; a set that fully switches does not
+const mixed = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'Twitter'] }), whole = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'X'] });
+assert.match(mixed.ask, /Only 1 of 2 icons/); assert.equal(mixed.decision.noMatch[0], 'Twitter'); assert.ok(!whole.ask && /replace them all/.test(whole.next));
 console.log('OK compat'); n.kill();
