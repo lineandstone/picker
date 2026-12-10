@@ -20,15 +20,19 @@ const appSupport = (...p) => (MAC ? join(HOME, 'Library', 'Application Support',
 const WROTE = [];
 const tilde = (f) => (f.startsWith(HOME) ? '~' + f.slice(HOME.length) : f);
 function writeJson(file, mutate) {
-  let data = {};
+  let data = {}, before = null;
   if (existsSync(file)) {
     const raw = readFileSync(file, 'utf8');
     if (raw.trim()) { try { data = JSON.parse(raw); } catch { return `skipped: ${file} is not plain JSON (comments?). Add the server by hand.`; } }
+    before = JSON.stringify(data);
+  }
+  mutate(data);
+  if (before !== null && JSON.stringify(data) === before) return 'unchanged'; // nothing to do: leave the file as it is
+  if (before !== null) {
     // No .bak for a file that holds nothing but Picker (made by an earlier setup run): uninstall then removes it entirely.
-    const rest = JSON.parse(JSON.stringify(data)); dropServer(rest); dropHooks(rest);
+    const rest = JSON.parse(before); dropServer(rest); dropHooks(rest);
     if (!(emptyish(rest) && !existsSync(file + '.bak'))) copyFileSync(file, file + '.bak');
   } else mkdirSync(dirname(file), { recursive: true });
-  mutate(data);
   writeFileSync(file, JSON.stringify(data, null, 2) + '\n');
   WROTE.push(tilde(file));
   return 'added';
@@ -78,8 +82,8 @@ export async function setup(arg) {
   for (const a of apps) {
     if (!existsSync(a.dir)) continue;
     const r = writeJson(a.file, a.set);
-    console.log(r === 'added' ? `✓ ${a.name}` : `· ${a.name}: ${r}`);
-    if (r === 'added') done.push(a.name);
+    console.log(r === 'added' ? `✓ ${a.name}` : r === 'unchanged' ? `✓ ${a.name} (already set up)` : `· ${a.name}: ${r}`);
+    if (r === 'added' || r === 'unchanged') done.push(a.name);
   }
   // Claude Code has its own command
   try {
@@ -120,8 +124,8 @@ export async function setup(arg) {
   // Gemini CLI: server and AfterAgent hook in ~/.gemini/settings.json
   if (existsSync(join(HOME, '.gemini'))) {
     const r = writeJson(join(HOME, '.gemini', 'settings.json'), (d) => { (d.mcpServers ||= {})[NAME] = base; addHook(d, 'AfterAgent', true, { name: 'picker-check', timeout: 30000 }); });
-    console.log(r === 'added' ? '✓ Gemini CLI' : `· Gemini CLI: ${r}`);
-    if (r === 'added') done.push('Gemini CLI');
+    console.log(r === 'added' ? '✓ Gemini CLI' : r === 'unchanged' ? '✓ Gemini CLI (already set up)' : `· Gemini CLI: ${r}`);
+    if (r === 'added' || r === 'unchanged') done.push('Gemini CLI');
   }
   // automatic check in apps whose server was added above
   const hooks = [
