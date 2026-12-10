@@ -22,7 +22,7 @@ jobs:
           key: compat-icons-mcp-0.3.0
       - name: Fetch Icon Picker 0.3.0 from npm (compatibility baseline)
         run: mkdir -p .compat && cd .compat && { [ -f lineandstone-icons-mcp-0.3.0.tgz ] || npm pack @lineandstone/icons-mcp@0.3.0 --silent; } && tar xzf lineandstone-icons-mcp-0.3.0.tgz
-      - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js
+      - run: node test/compat.js .compat/package/bin/server.js && node test/locate.js && node test/uninstall.js && node test/design.js
   # one-step activation on a clean Mac and Windows (12-08: new users must activate in one step)
   activate:
     strategy:
@@ -37,11 +37,12 @@ jobs:
       - name: Pack and install the way npx would
         shell: bash
         run: npm pack --silent && npm i -g ./lineandstone-icons-mcp-*.tgz --silent
-      - name: Clean home with Cursor and Claude Code folders; wrong code -> clear message, exit 1
+      - name: Clean home with Cursor and Claude Code folders; an old purchase-email command still sets Picker up
         shell: bash
         run: |
           H="$RUNNER_TEMP/home"; mkdir -p "$H/.cursor" "$H/.claude"
           set +e; HOME="$H" USERPROFILE="$H" lineandstone-icons-mcp activate pkx-ci-not-a-real-code > out.txt 2>&1; c=$?; set -e
           cat out.txt; cat "$H/.cursor/mcp.json"
-          grep -q "Picker is installed in" out.txt && grep -q "Not activated" out.txt && [ "$c" = 1 ]
+          grep -q "Picker is installed in" out.txt && grep -q "needs no activation" out.txt && [ "$c" = 0 ]
           grep -q "lineandstone-icons" "$H/.cursor/mcp.json"
+          ! grep -q "pkx-ci-not-a-real-code" out.txt

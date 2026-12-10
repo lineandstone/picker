@@ -1,60 +1,53 @@
 # Picker by LINE & STONE
 
-Built for AI workflows. When an AI assistant writes your UI, it often mixes icons from several libraries. Picker finds the mix and makes every icon come from one library: Lucide, Heroicons, Tabler, Phosphor, Feather, Material or LINE & STONE.
+Built for AI workflows. Picker helps you set down one design spec for your project (colours by role, spacing, corners, type, icons) and hands it to your AI coding assistant as files it follows. It also gives your assistant LINE & STONE icons and style kits in the form your platform uses. Your assistant reads and edits the code; Picker never does.
 
-> 1.0 beta. Install with `npx -y @lineandstone/icons-mcp@next`. The current stable release is Icon Picker 0.3.x.
+Picker is free.
+
+```
+npx -y @lineandstone/icons-mcp setup
+```
 
 **Claude Code plugin:** `/plugin install picker --marketplace lineandstone/picker`
 
 ## How it works
 
-1. Say **"unify the icons"** to your assistant.
-2. It answers in one line, for example: *Will unify 23 icon uses in 9 files to Lucide; 3 without a sure match stay as they are. Continue?*
-3. Say yes. It edits the files and tells you how to undo.
+1. Say **"set up this project's design spec"** (or "try the Celadon kit on this project").
+2. Your assistant reads what the project already has (theme, CSS variables, Tailwind config, asset catalog) and asks only what is still open, one short question at a time, each with a default you can accept.
+3. Picker writes the spec into the project:
+   - `DESIGN.md`: the spec in plain words, for people and for any AI.
+   - `design/tokens.json` (and `tokens.dark.json`): the same values as [DTCG](https://www.designtokens.org/) design tokens.
+   - Theme files for the platforms the project has: `design/theme.css` (CSS variables), `design/tailwind.css` (Tailwind v4), `design/Theme.swift` (SwiftUI), `design/Theme.kt` (Jetpack Compose).
+   - A short **Design** section in the rules your AI reads (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, Copilot instructions; `AGENTS.md` is created if the project has none).
+4. A local page shows the spec on sample web, iPhone and Android screens, light and dark (`.picker/style-preview.html`).
 
-After that, Picker remembers the project's icon style (library, size, stroke width). Whenever your assistant writes new UI, it checks the icons against that style and tells you in one line only if something is off.
+From then on, your assistant follows the spec when it writes UI. The files are yours: edit them, commit them, keep them if you stop using Picker. A file Picker did not write is never replaced without asking.
 
-After every unify or fix, your assistant answers in one line with a **before/after link**. It opens a page on your computer (`.picker/report.html`) with three columns: what Picker unified, what it left on purpose (status colours, demo areas, places you chose to leave), and what is worth a look. Each run is also added to `.picker/CHANGES.md`, so your team sees what changed. Open the latest page any time with `npx -y @lineandstone/icons-mcp report`. If your app runs on a local dev server, the page shows your own screens before and after, with each changed place marked (taken with the Chrome or Edge already on your computer; the images stay in `.picker/screens/`).
+Picker does not check or change your code. Applying the spec to existing screens is work your assistant does, with you, like any other change.
 
-Every piece of work is also added to `.picker/timeline.jsonl` (when the style was set, what was unified or fixed, what each check found, what was undone), so a project keeps the whole story of what Picker did for it.
+## Icons and style kits
 
-The buttons on the before/after page work right away: **Leave** leaves that one place as it is and Picker stops reporting it (it is noted in `.picker/STYLE.md` as an allowed exception), **Fix** puts in the value from your style (Pro), and **Undo** takes either back. There is no "submit" step. The page talks only to Picker on your own computer (`127.0.0.1`, with a one-time key that other web pages cannot read); nothing goes online. The buttons work while your AI tool is open; to open the page with working buttons at any other time, run `npx -y @lineandstone/icons-mcp report` in the project folder.
-
-Changed your mind? Say **"undo"**: Picker puts back its latest change (a fix, a unify, or a change to the project style), one change per call, newest first. It keeps the files as they were in `.picker/undo/` on your computer (the last 20 changes) and never overwrites a file you edited again since, unless you say so.
-
-Picker never edits your code by itself. If the project has no Git history or uncommitted changes, your assistant will suggest a backup first.
+- **Icons**: `search_icons` finds LINE & STONE icons by meaning, `map_icons` looks up the LINE & STONE equivalent of Lucide, Heroicons, Tabler, Phosphor, Feather and Material names, and `export_icons` writes them as SVG files, React or Vue components, an iOS asset catalog or Android vector drawables. 100 icons are free; the full set comes with a LINE & STONE purchase.
+- **Style kits**: colours, corners, type and icon size that belong together (`list_kits`). The 4 main colours of every kit are free. The full kit (every colour role, light and dark) comes with the kit download.
+- Bought something? Download it from https://lineandstoneco.com/updates/ with your licence key and leave the `.zip` in Downloads (or Desktop, Documents). Picker finds it by itself; there is nothing to activate.
 
 ## Privacy
 
 Full policy: https://lineandstoneco.com/legal/privacy/#picker
 
-- The project scan runs **on your computer**. Your code, file names and paths never leave it.
-- To unify, Picker sends the Picker server only: icon names, which library they come from, the target library, your licence code (stored only as a salted hash), a random install id and the Picker version.
-- The project style is kept on your computer. With Pro or Team it is also saved with your licence (only the library, size and stroke width), so your other computers and your team use the same style. Checking icons against it runs on your computer.
-- Searching and inserting LINE & STONE icons, and unlocking a purchased LINE & STONE download, work offline.
-- Checking colours, spacing and the project style uses rules from Picker's server (picker-api.lineandstoneco.com); colour values are not sent. The last rules are kept on your computer, encrypted, so checking goes on when the server cannot be reached (only updates pause). Pro and Team keep fixing offline for 7 days after the licence was last confirmed.
-- With Pro or Team, the shared project style is stored under a one-way hash of the project (of its Git remote, or its folder), never its name or path. In a cloud coding session with limited internet, add that address to the session's allowed hosts. Behind a proxy (HTTPS_PROXY set), Picker restarts itself with Node's proxy support turned on (NODE_USE_ENV_PROXY=1, Node 22.21+ or 24.5+).
-- To keep demo screens or examples out of the project style, list them in a `.pickerignore` file (one path or glob per line), or wrap them in `picker-ignore-start` / `picker-ignore-end` comments, or add `data-picker-ignore` to the element.
-
-## Plans
-
-- **Free**: search and insert icons, scan and check icons, colours and spacing without limits. Picker shows where something is out of style and, if you ask, a preview of the fix (the before/after page, nothing changed); applying it is Pro. The style file and the rules Picker writes for your AI hold the icon library and main colours.
-- **Pro**: remembers your full project style, writes every value into the rules your AI reads (CLAUDE.md, AGENTS.md), and checks and fixes every change against it: icons, colours, spacing, corners and font sizes. A new value can be made part of the style in one step ("make it a rule"). Any library, up to 3 computers. A computer unused for 30 days frees its place by itself; to free one now, ask your assistant to list your Picker computers and remove one.
-- **Team**: from 1 seat, 2 computers per seat, one shared project style. You get one licence code per seat; the whole team can use any of them, they all count together. To bring in a teammate, ask your assistant for a **Picker team invite link** and send it to them: they open it, then click Confirm when their AI app asks (the licence code itself never needs to be shared). Ask it to list the team's computers to see who uses it, or remove one. Computers unused for 30 days free their place automatically.
-
-Activating: tell your assistant "activate Picker". It opens a page in your browser; click Confirm. Or paste the licence code from the purchase email ("activate Picker with …"), or enter it in the Claude Desktop extension settings.
-
-If you stop paying, nothing is taken away: your project style (`.picker/STYLE.md`) and the rules Picker wrote for your AI stay in your project and keep working, and checking stays free.
+- Picker reads no project code and uploads nothing from your project. Your assistant reads the project; Picker only writes the spec files you agreed to.
+- To look up icon names from other libraries, Picker asks its server (picker-api.lineandstoneco.com) for the name table once and keeps it in memory. That request carries a random install id and the Picker version, nothing else.
+- Searching and inserting LINE & STONE icons, the spec, the preview and the kits work offline. Behind a proxy (HTTPS_PROXY set), Picker restarts itself with Node's proxy support turned on (NODE_USE_ENV_PROXY=1, Node 22.21+ or 24.5+).
 
 ## Tools
 
-`search_icons`, `get_icon`, `map_icons`, `list_categories` (unchanged from Icon Picker 0.3.x), `audit_icons`, `unify_icons`, `propose_style` / `confirm_style` (remember the project style), `audit_tokens`, `unify_tokens`, `fix_style`, `add_rule`, `preview_kit`, `undo` (puts back Picker's latest change), `check_ui` (checks what changed since the last commit against the project style when you ask), `set_style`, `picker_status`, `picker_activate`, `picker_team`.
+`start_style`, `save_style`, `preview_style`, `list_kits`, `export_icons`, `search_icons`, `get_icon`, `map_icons`, `list_categories`, `picker_status`.
 
-Since 1.0.2 Picker no longer runs a check at the end of each task. Running `setup` again removes the end-of-task hook an earlier version added (Claude Code, Codex, Cursor, Gemini CLI, Windsurf / Devin, VS Code Copilot); until then the old hook does nothing.
+Picker 2.0 no longer checks or fixes code (1.0's `check_ui`, `fix_style`, `unify_icons` and the end-of-task check are gone). Running `setup` again removes the end-of-task hook an earlier version added; until then the old hook does nothing.
 
 ## Uninstall
 
-`npx -y @lineandstone/icons-mcp uninstall [project folder]` takes Picker off this computer: its server entry and end-of-task check in every AI app (files Picker created are deleted; in shared files only Picker's lines go), and its settings folder. Given a project folder (or run inside one), it also removes `.picker/` and the "Project style (kept by Picker)" section from CLAUDE.md, AGENTS.md and GEMINI.md. Nothing else is touched; a test checks that home and project end up byte-for-byte as they were before setup.
+`npx -y @lineandstone/icons-mcp uninstall [project folder]` takes Picker off this computer: its server entry in every AI app (files Picker created are deleted; in shared files only Picker's lines go) and its settings folder. Given a project folder, it also removes `.picker/`. The spec Picker wrote (`DESIGN.md`, `design/`, the Design section) is yours and stays.
 
 ## Feedback
 
@@ -62,4 +55,4 @@ Found a bug or have an idea? [Open an issue](https://github.com/lineandstone/pic
 
 ## Licences
 
-Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. When you unify to an open-source library, that library's own licence applies (Lucide ISC; Heroicons, Tabler, Phosphor, Feather MIT; Material Icons Apache 2.0) and Picker reports it with the result. The names "Picker" and "LINE & STONE" and the logo are trademarks and are not covered by the MIT licence (see TRADEMARKS.md).
+Code: MIT (see LICENSE). LINE & STONE free icons: see LICENSE-ICONS-FREE.txt. The names "Picker" and "LINE & STONE" and the logo are trademarks and are not covered by the MIT licence (see TRADEMARKS.md).

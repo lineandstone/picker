@@ -11,7 +11,7 @@
     {
       "name": "picker",
       "source": "./plugins/picker",
-      "description": "Keeps the UI your AI coding assistant writes in your project's own style: icon library, spacing, corners and text sizes. Runs locally.",
+      "description": "Helps you set down one design spec for your project and hands your AI assistant LINE & STONE icons and style kits. Free, runs locally.",
       "homepage": "https://lineandstoneco.com/picker/",
       "category": "design"
     }

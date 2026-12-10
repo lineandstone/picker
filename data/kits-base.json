@@ -1,0 +1,186 @@
+{
+ "version": "1.0.0",
+ "note": "Free base colours of the LINE & STONE style kits (4 main colours, light). The full kit (all colour roles light and dark, spacing, corners, type, icons) comes with the kit download.",
+ "kits": [
+  {
+   "id": "aura",
+   "title": "Aura",
+   "mood": "Soft colour glows on white: magenta melting into cyan. Dreamy, light, a little electric.",
+   "best_for": "Events, galleries, creative communities, beauty and wellness",
+   "colours": {
+    "brand": "#b3127e",
+    "brand-2": "#2bb3e0",
+    "text": "#1c1a3a",
+    "surface": "#fbfafd"
+   }
+  },
+  {
+   "id": "breaker",
+   "title": "Breaker",
+   "mood": "Deep sea blue breaking over foam and driftwood. Bold, open, calm underneath.",
+   "best_for": "Travel, outdoors, weather and maps",
+   "colours": {
+    "brand": "#1e4d78",
+    "brand-2": "#b08a5b",
+    "text": "#14212e",
+    "surface": "#f5f1e6"
+   }
+  },
+  {
+   "id": "candlelight",
+   "title": "Candlelight",
+   "mood": "Umber shadows and ochre light, like a room lit by one flame. Warm, rich, unhurried.",
+   "best_for": "Restaurants, wine, hospitality and culture",
+   "colours": {
+    "brand": "#7a4a2a",
+    "brand-2": "#b5894a",
+    "text": "#241a12",
+    "surface": "#f6f0e6"
+   }
+  },
+  {
+   "id": "celadon",
+   "title": "Celadon",
+   "mood": "Glaze green on a cool, quiet ground. Soft corners, room to breathe.",
+   "best_for": "Health, booking and everyday consumer apps",
+   "colours": {
+    "brand": "#3f7566",
+    "brand-2": "#c98b6b",
+    "text": "#1f2a26",
+    "surface": "#f3f5f1"
+   }
+  },
+  {
+   "id": "firefly",
+   "title": "Firefly",
+   "mood": "A summer night: plum dark, firefly lime that glows, loose expressive type. Loud in the best way.",
+   "best_for": "Music, nightlife, creator shops and streetwear",
+   "colours": {
+    "brand": "#b9e23a",
+    "brand-2": "#7a3cc0",
+    "text": "#1a1030",
+    "surface": "#f7f5fc"
+   }
+  },
+  {
+   "id": "indigo",
+   "title": "Indigo",
+   "mood": "Indigo dye on cotton white, with a rust thread. Precise and dense.",
+   "best_for": "Dashboards, finance and developer tools",
+   "colours": {
+    "brand": "#24366e",
+    "brand-2": "#b5562e",
+    "text": "#161b2e",
+    "surface": "#f7f7f4"
+   }
+  },
+  {
+   "id": "inkstone",
+   "title": "Inkstone",
+   "mood": "Graphite like a wet inkstone, wisteria light and a persimmon spark. Dark first.",
+   "best_for": "AI assistants, creative tools and night work",
+   "colours": {
+    "brand": "#5b45b0",
+    "brand-2": "#b24c24",
+    "text": "#1a1918",
+    "surface": "#f4f2ef"
+   }
+  },
+  {
+   "id": "kite",
+   "title": "Kite",
+   "mood": "Cobalt sky, a sunny yellow tail and chunky shapes that bounce. Bright and brave.",
+   "best_for": "Learning, kids, games and fitness challenges",
+   "colours": {
+    "brand": "#2f55d4",
+    "brand-2": "#ffc531",
+    "text": "#141b3a",
+    "surface": "#f4f6ff"
+   }
+  },
+  {
+   "id": "mono",
+   "title": "Mono",
+   "mood": "White, one bright colour and one deep colour. Simple, familiar, fits almost anything.",
+   "best_for": "Almost any product",
+   "colours": {
+    "brand": "#14a3a6",
+    "brand-2": "#1c2b3a",
+    "text": "#1c2b3a",
+    "surface": "#ffffff"
+   }
+  },
+  {
+   "id": "olive",
+   "title": "Olive",
+   "mood": "Pressed olive and slate on linen. Quiet, literate, unhurried.",
+   "best_for": "Writing, publishing, research and knowledge tools",
+   "colours": {
+    "brand": "#556b2f",
+    "brand-2": "#5b7083",
+    "text": "#1f2420",
+    "surface": "#f5f5f0"
+   }
+  },
+  {
+   "id": "peach-blossom",
+   "title": "Peach Blossom",
+   "mood": "Blossom pink, a twilight violet and round, friendly shapes. Warm and a little playful.",
+   "best_for": "Social, community, events and dating apps",
+   "colours": {
+    "brand": "#d12f5e",
+    "brand-2": "#6b4fd8",
+    "text": "#2a1520",
+    "surface": "#fff5f7"
+   }
+  },
+  {
+   "id": "persimmon",
+   "title": "Persimmon",
+   "mood": "Persimmon skin on oat paper, a deep leaf green and soft serifs. Warm, homely, easy on the eyes.",
+   "best_for": "Food, recipes, home and lifestyle apps",
+   "colours": {
+    "brand": "#b8532e",
+    "brand-2": "#3e6b5e",
+    "text": "#2a211b",
+    "surface": "#faf6f1"
+   }
+  },
+  {
+   "id": "quiet-room",
+   "title": "Quiet Room",
+   "mood": "Grey light through a tall window onto bare walls. Still, exact, nothing extra.",
+   "best_for": "Architecture, interiors, reading and focused work",
+   "colours": {
+    "brand": "#4d5966",
+    "brand-2": "#8c7f6e",
+    "text": "#22262b",
+    "surface": "#eeece7"
+   }
+  },
+  {
+   "id": "rose-dusk",
+   "title": "Rose Dusk",
+   "mood": "Deep rose and garden green in the last light of evening. Romantic, seasonal, gently festive.",
+   "best_for": "Flowers, gifts, weddings and stationery",
+   "colours": {
+    "brand": "#7e2e3e",
+    "brand-2": "#5e8a4e",
+    "text": "#2a1a1e",
+    "surface": "#fbf5f2"
+   }
+  },
+  {
+   "id": "spring-branch",
+   "title": "Spring Branch",
+   "mood": "White blossom on a turquoise sky, dark branches between. Fresh, hopeful, hand-made.",
+   "best_for": "Gardening, wellbeing, journals and small shops",
+   "colours": {
+    "brand": "#177573",
+    "brand-2": "#7a5238",
+    "text": "#16302f",
+    "surface": "#f4f8f5"
+   }
+  }
+ ]
+}

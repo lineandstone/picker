@@ -1,0 +1,81 @@
+// Picker 2.0: style questions, save_style files, preview page, icon export, kit from a download. Through the MCP server.
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const SERVER = new URL('../bin/server.js', import.meta.url).pathname;
+const home = mkdtempSync(join(tmpdir(), 'picker-home-'));
+const KIT = process.env.PICKER_TEST_KIT; // optional: a real kit zip (lineandstone-celadon-kit-v1.0.0.zip)
+if (KIT) { mkdirSync(join(home, 'Downloads'), { recursive: true }); copyFileSync(KIT, join(home, 'Downloads', KIT.split('/').pop())); }
+const env = { ...process.env, HOME: home, USERPROFILE: home, PICKER_CONFIG_DIR: join(home, '.config', 'picker'), PICKER_API: 'http://127.0.0.1:9' }; delete env.LS_ICONS_DIR;
+const p = spawn(process.execPath, [SERVER], { env, cwd: home }); let buf = '', id = 0; const wait = new Map();
+p.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); wait.get(m.id)?.(m); } });
+const rpc = (method, params) => new Promise((r) => { const n = ++id; wait.set(n, r); p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: n, method, params }) + '\n'); });
+const tool = async (name, args) => (await rpc('tools/call', { name, arguments: args })).result.structuredContent;
+await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
+
+// questions
+const q = await tool('start_style', {});
+assert.deepEqual(q.blocks.map((b) => b.id), ['icons', 'colours', 'spacing', 'corners', 'type', 'depth']);
+assert.equal(q.kits.length, 15);
+
+// a web project with Tailwind and its own AGENTS.md and CLAUDE.md
+const web = mkdtempSync(join(tmpdir(), 'picker-web-'));
+writeFileSync(join(web, 'package.json'), JSON.stringify({ devDependencies: { tailwindcss: '^4.1.0' } }));
+writeFileSync(join(web, 'CLAUDE.md'), '# Project\n\nUse pnpm.\n');
+const answers = { path: web, kit: 'celadon', colours: { danger: { light: '#b00020', dark: '#ff8a80' }, text: { dark: '#eef2ef' } }, corners: { style: 'pill' }, type: { scale: 'comfortable', heading_font: 'Nunito, sans-serif' }, icons: { size: 22, stroke: 1.5 } };
+const s1 = await tool('save_style', answers);
+assert.ok(s1.files, JSON.stringify(s1));
+for (const f of ['DESIGN.md', 'design/tokens.json', 'design/tokens.dark.json', 'design/theme.css', 'design/tailwind.css']) assert.ok(existsSync(join(web, f)), f);
+assert.ok(!existsSync(join(web, 'design/Theme.swift')), 'no SwiftUI file in a web project');
+assert.ok(!existsSync(join(web, 'AGENTS.md')), 'AGENTS.md only made when the project has no rules file');
+const md = readFileSync(join(web, 'DESIGN.md'), 'utf8');
+assert.match(md, /\| danger \| #b00020 \| #ff8a80 \|/); assert.match(md, KIT ? /LINE & STONE Celadon\.\n/ : /LINE & STONE Celadon \(base colours\)/); assert.match(md, /button full/);
+const claude = readFileSync(join(web, 'CLAUDE.md'), 'utf8');
+assert.match(claude, /Use pnpm\./); assert.equal(claude.match(/<!-- picker:style -->/g).length, 1);
+const tok = JSON.parse(readFileSync(join(web, 'design/tokens.json'), 'utf8'));
+assert.equal(tok.color.brand.$value.hex, KIT ? '#3f7566' : '#3f7566'); assert.deepEqual(tok.spacing.s1.$value, { value: 4, unit: 'px' });
+assert.match(readFileSync(join(web, 'design/theme.css'), 'utf8'), /\.dark \{[\s\S]*--color-danger: #ff8a80;/);
+assert.ok(existsSync(new URL(s1.preview).pathname), 'preview page written');
+// saving again replaces Picker's own files and keeps one Design section
+const s2 = await tool('save_style', { ...answers, corners: { style: 'sharp' } });
+assert.ok(s2.files); assert.equal(readFileSync(join(web, 'CLAUDE.md'), 'utf8').match(/<!-- picker:style -->/g).length, 1);
+assert.match(readFileSync(join(web, 'DESIGN.md'), 'utf8'), /Style: sharp/);
+// a DESIGN.md the user wrote is not replaced without asking
+const own = mkdtempSync(join(tmpdir(), 'picker-own-')); writeFileSync(join(own, 'DESIGN.md'), '# Mine\n');
+const s3 = await tool('save_style', { path: own });
+assert.ok(s3.ask && !s3.files); assert.equal(readFileSync(join(own, 'DESIGN.md'), 'utf8'), '# Mine\n');
+assert.ok((await tool('save_style', { path: own, confirm: true })).files); assert.ok(existsSync(join(own, 'AGENTS.md')));
+
+// an iOS project gets the SwiftUI theme; Android gets Compose
+const ios = mkdtempSync(join(tmpdir(), 'picker-ios-')); mkdirSync(join(ios, 'App.xcodeproj'));
+await tool('save_style', { path: ios, kit: 'persimmon', colours: { brand: { light: '#c2410c', dark: '#fb923c' } } });
+const sw = readFileSync(join(ios, 'design/Theme.swift'), 'utf8');
+assert.match(sw, /static let brand = Color\(light: /); assert.ok(!existsSync(join(ios, 'design/theme.css')));
+const and = mkdtempSync(join(tmpdir(), 'picker-and-')); writeFileSync(join(and, 'settings.gradle.kts'), '');
+await tool('save_style', { path: and, colours: { brand: '#3366ff' } }); assert.match(readFileSync(join(and, 'design/Theme.kt'), 'utf8'), /val brand = Color\(0xFF3366FF\)/);
+
+// preview without saving
+const pv = await tool('preview_style', { path: web, kit: 'aura' }); assert.ok(existsSync(pv.file)); assert.match(readFileSync(pv.file, 'utf8'), /LINE &amp; STONE Aura/);
+
+// icon export (free icons; paid ones are skipped with a reason)
+for (const [platform, check] of [['svg', (d) => existsSync(join(d, 'home.svg'))], ['react', (d) => /export function LsHome/.test(readFileSync(join(d, 'LsHome.tsx'), 'utf8')) && /LsHome/.test(readFileSync(join(d, 'index.ts'), 'utf8'))],
+  ['vue', (d) => existsSync(join(d, 'LsHome.vue'))], ['ios', (d) => JSON.parse(readFileSync(join(d, 'ls-home.imageset', 'Contents.json'), 'utf8')).properties['template-rendering-intent'] === 'template'],
+  ['android', (d) => /<vector[\s\S]*android:pathData="M/.test(readFileSync(join(d, 'ic_ls_home.xml'), 'utf8'))]]) {
+  const r = await tool('export_icons', { path: web, names: ['home', 'search', 'agent-pause'], platform, dir: 'out-' + platform });
+  assert.ok(r.written.includes('home'), platform + ' ' + JSON.stringify(r)); assert.ok(check(join(web, 'out-' + platform)), platform);
+}
+const ex = await tool('export_icons', { path: web, names: ['not-an-icon'], platform: 'svg' }); assert.equal(ex.written.length, 0); assert.equal(ex.skipped.length, 1);
+
+// a kit the user downloaded: every role, light and dark
+if (KIT) {
+  const k = await tool('list_kits', {}); assert.match(k.kits.find((x) => x.id === 'celadon').have, /full kit/);
+  const full = mkdtempSync(join(tmpdir(), 'picker-full-')); writeFileSync(join(full, 'package.json'), '{}');
+  await tool('save_style', { path: full, kit: 'celadon' });
+  const t = JSON.parse(readFileSync(join(full, 'design/tokens.dark.json'), 'utf8'));
+  assert.ok(Object.keys(t.color).length >= 13, 'dark roles from the full kit'); assert.doesNotMatch(readFileSync(join(full, 'DESIGN.md'), 'utf8'), /base colours/);
+  console.log('full kit from Downloads: OK');
+}
+p.kill(); console.log('design OK');

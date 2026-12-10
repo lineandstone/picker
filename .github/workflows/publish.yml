@@ -38,7 +38,7 @@ jobs:
           key: compat-icons-mcp-0.3.0
       - name: Compatibility baseline (Icon Picker 0.3.0)
         run: mkdir -p .compat && cd .compat && { [ -f lineandstone-icons-mcp-0.3.0.tgz ] || npm pack @lineandstone/icons-mcp@0.3.0 --silent; } && tar xzf lineandstone-icons-mcp-0.3.0.tgz
-      - run: node test/compat.js .compat/package/bin/server.js && node test/scan.js && node test/locate.js
+      - run: node test/compat.js .compat/package/bin/server.js && node test/locate.js && node test/uninstall.js && node test/design.js
       # The trusted publisher on npmjs.com only allows staged publishing: the version waits in
       # npmjs.com -> Staged Packages until a maintainer approves it with 2FA.
       - name: Stage on npm (pre-release or beta version -> next, release -> latest)

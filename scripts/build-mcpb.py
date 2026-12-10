@@ -10,8 +10,8 @@ manifest = {
   "name": "lineandstone-icons",
   "display_name": "Picker by LINE & STONE",
   "version": pkg["version"],
-  "description": "Keeps the icons in your AI-built UI in one style. Built for AI workflows.",
-  "long_description": "Ask your assistant to unify the icons: Picker scans your project on your computer, finds where Lucide, Heroicons, Tabler, Phosphor, Feather, Material and LINE & STONE icons are mixed, and switches them to the one library you choose. It shows one summary line first and changes nothing until you say yes. Your code never leaves your computer; only icon names go to the Picker server. Searching and inserting LINE & STONE icons works offline as before. Free: unlimited scans and checks; fixing is Picker Pro.",
+  "description": "Set down one design spec for your project and give your AI LINE & STONE icons and style kits. Free.",
+  "long_description": "Say \"set up this project's design spec\": your assistant reads what the project already has and asks only what is open (colours by role, spacing, corners, type, icons). Picker writes DESIGN.md, DTCG design tokens, theme files (CSS, Tailwind, SwiftUI, Compose) and a short Design section in the rules your AI reads, and shows the result on sample screens. It also hands your assistant LINE & STONE icons (SVG, React, Vue, iOS, Android) and style kits. Picker reads no code and uploads nothing. Free.",
   "author": {"name": "LINE & STONE", "email": "lineandstoneco@gmail.com", "url": "https://lineandstoneco.com"},
   "homepage": "https://lineandstoneco.com/tools/mcp/",
   "repository": {"type": "git", "url": "https://github.com/lineandstone/picker"},
@@ -20,30 +20,26 @@ manifest = {
     "type": "node",
     "entry_point": "bin/server.js",
     "mcp_config": {"command": "node", "args": ["${__dirname}/bin/server.js"],
-      "env": {"LS_ICONS_DIR": "${user_config.download}", "PICKER_LICENSE": "${user_config.licence}"}}
+      "env": {"LS_ICONS_DIR": "${user_config.download}"}}
   },
   "user_config": {
-    "licence": {"type": "string", "title": "Picker or LINE & STONE licence code (optional)",
-      "description": "Paste it here once, or just give it to your assistant later. Leave empty for the free plan.",
-      "sensitive": True, "required": False},
     "download": {"type": "directory", "title": "Your LINE & STONE download (optional)",
       "description": "Only if you bought the full icon set and keep it outside Downloads: choose the unzipped folder.",
       "multiple": False, "required": False}
   },
   "tools": [
-    {"name": "audit_icons", "description": "See which icon libraries your project mixes"},
-    {"name": "unify_icons", "description": "Switch every icon to one library (preview first)"},
-    {"name": "check_ui", "description": "Check a finished task against the project style, once"},
-    {"name": "undo", "description": "Put back Picker's latest change, one per call"},
-    {"name": "set_style", "description": "Set the project icon style (library, size, stroke)"},
+    {"name": "start_style", "description": "Start setting down the project's design spec"},
+    {"name": "save_style", "description": "Write DESIGN.md, tokens, theme files and AI rules"},
+    {"name": "preview_style", "description": "See a style on sample web, iPhone and Android screens"},
+    {"name": "list_kits", "description": "LINE & STONE style kits"},
+    {"name": "export_icons", "description": "Write icons as SVG, React, Vue, iOS or Android files"},
     {"name": "search_icons", "description": "Find LINE & STONE icons by meaning"},
     {"name": "get_icon", "description": "Get one icon as SVG or React / Vue code"},
     {"name": "map_icons", "description": "Map other libraries' icon names to LINE & STONE"},
     {"name": "list_categories", "description": "List categories and what is unlocked"},
-    {"name": "picker_status", "description": "Plan and licence state"},
-    {"name": "picker_activate", "description": "Save your licence code on this computer"}
+    {"name": "picker_status", "description": "Version and which assets this computer has"}
   ],
-  "keywords": ["icons", "consistency", "design system", "lucide", "heroicons", "tabler", "phosphor", "material", "react", "vue"],
+  "keywords": ["design spec", "design tokens", "design system", "icons", "lucide", "heroicons", "tabler", "phosphor", "material", "react", "vue"],
   "license": "Code: see LICENSE; free icons: Essentials CC BY 4.0, others LINE & STONE Free License 1.0; paid icons under your purchase licence; third-party icon libraries keep their own licences",
   "privacy_policies": ["https://lineandstoneco.com/legal/privacy/#picker"],
   "compatibility": {"platforms": ["darwin", "win32", "linux"], "runtimes": {"node": ">=18.0.0"}}

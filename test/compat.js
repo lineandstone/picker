@@ -8,19 +8,14 @@ import { tmpdir } from 'node:os';
 
 const OLD = process.argv[2] || new URL('../../lineandstone/icons-mcp/bin/server.js', import.meta.url).pathname;
 const NEW = new URL('../bin/server.js', import.meta.url).pathname;
-// The name table is no longer in the package: it comes from the server with the rules. For this test a stub server
-// hands out the 0.3.x table (already public in the 0.3.x package) so both versions can be compared on equal terms.
+// The name table is not in the package: Picker 2.0 asks the server for it (/v1/aliases) and keeps it in memory. For this
+// test a stub server hands out the 0.3.x table (already public in the 0.3.x package) so both versions compare equally.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { webcrypto } from 'node:crypto';
 const OLD_ALIASES = JSON.parse(readFileSync(join(dirname(resolve(OLD)), '../data/aliases.json'), 'utf8')).libraries;
-const stub = createServer(async (req, res) => {
-  if (req.url !== '/v1/rules') return req.socket.destroy(); // everything else behaves as offline
-  const key = webcrypto.getRandomValues(new Uint8Array(32)), iv = webcrypto.getRandomValues(new Uint8Array(12));
-  const k = await webcrypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt']);
-  const data = await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify({ engine: 'export function create() { return {}; }', aliases: OLD_ALIASES })));
-  const b = (u) => Buffer.from(u).toString('base64');
-  res.writeHead(req.url === '/v1/rules' ? 200 : 503, { 'content-type': 'application/json' }); res.end(JSON.stringify(req.url === '/v1/rules' ? { v: 1, plan: 'free', key: b(key), iv: b(iv), data: b(data) } : { error: 'stub' }));
+const stub = createServer((req, res) => {
+  if (req.url !== '/v1/aliases') return req.socket.destroy(); // everything else behaves as offline
+  res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ libraries: OLD_ALIASES }));
 }).listen(0); await new Promise((r) => stub.on('listening', r)); stub.unref();
 const env = { ...process.env, PICKER_CONFIG_DIR: mkdtempSync(join(tmpdir(), 'picker-')), PICKER_API: 'http://127.0.0.1:' + stub.address().port }; delete env.LS_ICONS_DIR;
 function server(file) {
@@ -53,5 +48,6 @@ if (existsSync(OLD)) {
 } else console.log('0.3.x checkout not found; skipped side-by-side check');
 const mp = await n.tool('map_icons', { names: ['MagnifyingGlassIcon', 'X', 'Loader2', 'IconSearch', 'HiOutlineXMark', 'Squares2X2Icon', 'Twitter'] });
 assert.deepEqual(mp.results.map((r) => r.to), ['search', 'close', 'loader', 'search', 'close', 'grid', null]);
-const st = await n.tool('picker_status', {}); assert.equal(st.plan, 'free'); assert.equal(st.server, 'offline');
+const st = await n.tool('picker_status', {}); assert.ok(st.version); assert.match(st.icons, /free LINE & STONE icons/);
+for (const t of ['check_ui', 'fix_style', 'unify_icons', 'propose_style', 'picker_activate']) assert.ok(!names.includes(t), t + ' is gone in 2.0');
 console.log('OK compat'); n.kill();
