@@ -15,10 +15,10 @@ const files = (s, pre) => {
   write(`${pre}tokens.json`, JSON.stringify(dtcg(s), null, 2) + '\n');
   if (s.dark) write(`${pre}tokens.dark.json`, JSON.stringify(dtcg(s, 'dark'), null, 2) + '\n');
 };
-const s = buildSpec({ kit: id, name: `${kit.title} (LINE & STONE)`, _dirs: [dir] });
+const s = buildSpec({ kit: id, _dirs: [dir] });
 if (s.error || !s.kit?.full) { console.error('kit not read', id, s.error); process.exit(1); }
 files(s, 'tokens/');
-write('DESIGN.md', designMd(s, ['tokens/tokens.json', ...(s.dark ? ['tokens/tokens.dark.json'] : []), `web/lineandstone-${id}.css`]));
+write('DESIGN.md', designMd(s, [...(s.dark ? ['tokens/tokens.dark.json'] : []), `web/lineandstone-${id}.css`, `web/lineandstone-${id}.tailwind.js`, 'mobile/ (SwiftUI and Compose)']).replace('design/tokens.json', 'tokens/tokens.json'));
 // Mono has several colour pairs: one token set per pair
 for (const p of kit.pairs || []) {
   const colours = Object.fromEntries(Object.keys(p.light || {}).map((n) => [n, { light: p.light[n], dark: p.dark?.[n] }]));
