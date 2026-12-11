@@ -102,6 +102,15 @@ p.kill(); console.log('design OK');
   assert.ok(low.contrast[0].text === 'text' && /text on surface 2\.8/.test(low.notes.join(' ')), JSON.stringify(low.contrast));
   assert.equal(D.buildSpec({ kit: 'celadon', date: false }).name, null);
   console.log('tongpin fixes OK'); }
+// 12-11 同频 retest: every reported colour is swapped by value, derived roles never map a real colour, fonts get a fallback
+{ const D = await import('../lib/design.js');
+  const found = [{ hex: '#DDF58C', role: 'brand', uses: 30, looks_like: 'brand' }, { hex: '#21392B', role: 'brand-2', uses: 25, looks_like: 'accent' }, { hex: '#19271F', role: 'text', uses: 120 }, { hex: '#EDF3E9', role: 'surface', uses: 40, looks_like: 'background' }];
+  const s = D.buildSpec({ name: 'T', date: false, colours: { brand: '#3995e2', 'brand-2': '#1d2545', text: '#1d2545', surface: '#ffffff' }, type: { heading_font: 'New York' }, current: { button: '#ddf58c', colours: { text: '#19271f', 'on-brand': '#19271f' }, found, font_heading: 'Inter' }, _dirs: ['/nonexistent'] });
+  const ch = s.changes.join('\n');
+  assert.ok(/#DDF58C → #3995E2/.test(ch) && /#21392B → #1D2545 \(brand-2: accent\)/.test(ch) && /#19271F → #1D2545 \(text\)/.test(ch) && /#EDF3E9 → #FFFFFF/.test(ch), ch);
+  assert.ok(!/#19271F → #FFFFFF/.test(ch), 'a derived role never remaps a real colour');
+  assert.ok(/New York \(Apple's built-in serif[\s\S]*Source Serif 4\)[\s\S]*Songti SC/.test(ch), ch);
+  console.log('tongpin retest OK'); }
 // the rest of the Tongpin list: derived roles, changes from now, spacing keep, shadow follows the project, compare-first handoff
 { const D = await import('../lib/design.js');
   const s = D.buildSpec({ name: 'Tongpin', date: '2026-12-10', kit: 'celadon', current: { button: '#ddf58c', colours: { surface: '#edf3e9' }, corners: { card: 16, button: 999 }, spacing_common: [20, 12], shadow: 'none', font_heading: 'Inter' }, type: { heading_font: 'Outfit' }, _dirs: ['/nonexistent'] });
@@ -109,10 +118,10 @@ p.kill(); console.log('design OK');
   assert.ok(D.contrast(s.colours['text-muted'].light, s.colours.surface.light) >= 4.5);
   assert.ok(s.spacing.scale.includes(20), 'keeps 20'); assert.equal(s.shadow.sm, 'none', 'flat like the project');
   const md = D.designMd(s, []);
-  assert.ok(/Changes from the app as it is now/.test(md) && /Primary buttons: #DDF58C → /i.test(md) && /Heading font: Inter → Outfit/.test(md), md.slice(0, 1600));
+  assert.ok(/Changes from the app as it is now/.test(md) && /Colour #DDF58C → \S+ \(brand: primary buttons and everywhere else/i.test(md) && /Colour #EDF3E9 → /.test(md) && /Heading font: Inter → Outfit\. Headings in Chinese/.test(md), md.slice(0, 1600));
   assert.ok(/nearest one; exactly halfway, use the smaller/.test(md));
   const h = D.handoff(s, { existing: true });
-  assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /ask which one to use/.test(h) && /Saving the file is not enough; the screens must change/.test(h) && /What must look different[\s\S]*Primary buttons: #DDF58C/i.test(h) && !/tokens\.json/.test(h));
+  assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /ask which one to use/.test(h) && /Saving the file is not enough; the screens must change/.test(h) && /What must look different[\s\S]*not only the element named[\s\S]*Colour #DDF58C/i.test(h) && !/tokens\.json/.test(h));
   assert.ok(/design\/tokens\.json/.test(D.handoff(s, { files: ['design/tokens.json'] })));
   console.log('tongpin rest OK'); }
 // one style, three platforms: shared brand, per-platform unit, font, control height, habits
