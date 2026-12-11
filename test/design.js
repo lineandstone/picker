@@ -99,6 +99,19 @@ p.kill(); console.log('design OK');
   assert.ok(/Outfit has no Chinese/.test(md));
   assert.ok(/tokens\.json/.test(D.designMd(s, [])));
   const low = D.buildSpec({ colours: { text: '#999999', surface: '#ffffff' } });
-  assert.ok(low.contrast.length === 1 && /text on surface 2\.8/.test(low.notes.join(' ')), JSON.stringify(low.contrast));
+  assert.ok(low.contrast[0].text === 'text' && /text on surface 2\.8/.test(low.notes.join(' ')), JSON.stringify(low.contrast));
   assert.equal(D.buildSpec({ kit: 'celadon', date: false }).name, null);
   console.log('tongpin fixes OK'); }
+// the rest of the Tongpin list: derived roles, changes from now, spacing keep, shadow follows the project, compare-first handoff
+{ const D = await import('../lib/design.js');
+  const s = D.buildSpec({ name: 'Tongpin', date: '2026-12-10', kit: 'celadon', current: { button: '#ddf58c', colours: { surface: '#edf3e9' }, corners: { card: 16, button: 999 }, spacing_common: [20, 12], shadow: 'none', font_heading: 'Inter' }, type: { heading_font: 'Outfit' }, _dirs: ['/nonexistent'] });
+  for (const r of ['text-muted', 'border', 'surface-raised', 'surface-shade', 'success', 'warning', 'danger', 'info']) assert.ok(s.colours[r]?.light && s.colours[r].derived, r);
+  assert.ok(D.contrast(s.colours['text-muted'].light, s.colours.surface.light) >= 4.5);
+  assert.ok(s.spacing.scale.includes(20), 'keeps 20'); assert.equal(s.shadow.sm, 'none', 'flat like the project');
+  const md = D.designMd(s, []);
+  assert.ok(/Changes from the app as it is now/.test(md) && /Primary buttons: #DDF58C → /i.test(md) && /Heading font: Inter → Outfit/.test(md), md.slice(0, 1600));
+  assert.ok(/nearest one; exactly halfway, use the smaller/.test(md));
+  const h = D.handoff(s, { existing: true });
+  assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /do not overwrite it: keep both and ask me/.test(h) && !/tokens\.json/.test(h));
+  assert.ok(/design\/tokens\.json/.test(D.handoff(s, { files: ['design/tokens.json'] })));
+  console.log('tongpin rest OK'); }
