@@ -115,3 +115,19 @@ p.kill(); console.log('design OK');
   assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /do not overwrite it: keep both and ask me/.test(h) && !/tokens\.json/.test(h));
   assert.ok(/design\/tokens\.json/.test(D.handoff(s, { files: ['design/tokens.json'] })));
   console.log('tongpin rest OK'); }
+// one style, three platforms: shared brand, per-platform unit, font, control height, habits
+{ const P = await import('../lib/spec.js'); const D = await import('../lib/design.js');
+  const s = D.buildSpec({ name: 'Harbor', date: false, kit: 'celadon', control_height: 40, type: { heading_font: 'Fraunces', body_font: 'Inter' } });
+  const w = P.forPlatform(s, 'web'), i = P.forPlatform(s, 'ios'), a = P.forPlatform(s, 'android'), i2 = P.forPlatform(s, 'ios', { ch: 50 });
+  assert.equal(w.controlHeight, 40); assert.equal(i.controlHeight, 44); assert.equal(a.controlHeight, 48); assert.equal(i2.controlHeight, 50);
+  assert.deepEqual(i.colours, s.colours); assert.deepEqual(a.radius, s.radius); assert.deepEqual(i.spacing, s.spacing);
+  assert.ok(/apple-system/.test(i.type.body) && /Roboto/.test(a.type.body) && /Fraunces/.test(i.type.heading), i.type.heading);
+  const mi = P.designMd(i, ['design/Theme.swift'], { tokens: null }), ma = P.designMd(a, ['design/Theme.kt'], { tokens: null });
+  assert.ok(/## Platform: iPhone \(iOS\)/.test(mi) && /1 px as 1 pt/.test(mi) && /44 pt/.test(mi) && /Using it in SwiftUI/.test(mi) && /Fraunces \(bundle/.test(mi), mi.slice(0, 3000));
+  assert.ok(/1 px as 1 dp \(text sizes as sp\)/.test(ma) && /48 dp/.test(ma) && /Jetpack Compose/.test(ma));
+  assert.ok(!/## Platform/.test(P.designMd(w, [])));
+  assert.ok(/controlHeight: CGFloat = 44/.test(P.swift(i)) && /ControlHeight = 48\.dp/.test(P.compose(a)));
+  const h = P.handoffMany([w, i, a]);
+  assert.ok(/3 specs/.test(h) && /DESIGN-harbor-celadon-ios\.md/.test(h) && (h.match(/^----- DESIGN-/gm) || []).length === 3, h.slice(0, 900));
+  require_lint: { const fs = await import('node:fs'); fs.writeFileSync('/tmp/claude-0/pl-ios.md', mi); fs.writeFileSync('/tmp/claude-0/pl-and.md', ma); }
+  console.log('platforms OK'); }
