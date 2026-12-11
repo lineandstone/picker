@@ -1,0 +1,46 @@
+name: Native theme files compile
+# 12-11: Theme.swift and Theme.kt written by lib/spec.js must build in a real iOS / Android toolchain.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['lib/spec.js', 'lib/design.js', 'scripts/native-themes.mjs', 'test/native/**', '.github/workflows/native-themes.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Type-check every case against the iOS SDK (Swift 5 and Swift 6 language modes)
+        run: |
+          xcrun swiftc --version
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          N=$(node scripts/native-themes.mjs)
+          for i in $(seq 0 $((N-1))); do
+            node scripts/native-themes.mjs $i out/$i
+            for v in 5 6; do
+              echo "== case $i, Swift $v"
+              xcrun swiftc -typecheck -swift-version $v -sdk "$SDK" -target arm64-apple-ios17.0-simulator out/$i/Theme.swift test/native/ios/Usage.swift
+            done
+          done
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Compile every case with Compose
+        run: |
+          N=$(node scripts/native-themes.mjs)
+          for i in $(seq 0 $((N-1))); do
+            node scripts/native-themes.mjs $i out/$i
+            cp out/$i/Theme.kt test/native/android/src/main/java/design/Theme.kt
+            echo "== case $i"
+            (cd test/native/android && gradle --no-daemon -q compileDebugKotlin)
+          done
