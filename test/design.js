@@ -109,7 +109,7 @@ p.kill(); console.log('design OK');
   const ch = s.changes.join('\n');
   assert.ok(/#DDF58C → #3995E2/.test(ch) && /#21392B → #1D2545 \(brand-2: accent\)/.test(ch) && /#19271F → #1D2545 \(text\)/.test(ch) && /#EDF3E9 → #FFFFFF/.test(ch), ch);
   assert.ok(!/#19271F → #FFFFFF/.test(ch), 'a derived role never remaps a real colour');
-  assert.ok(/New York \(Apple's built-in serif[\s\S]*Source Serif 4\)[\s\S]*Songti SC/.test(ch), ch);
+  assert.ok(/New York on every heading and title \(read as Inter now\) \(Apple's built-in serif[\s\S]*Source Serif 4\)[\s\S]*Songti SC/.test(ch), ch);
   console.log('tongpin retest OK'); }
 // the rest of the Tongpin list: derived roles, changes from now, spacing keep, shadow follows the project, compare-first handoff
 { const D = await import('../lib/design.js');
@@ -118,7 +118,7 @@ p.kill(); console.log('design OK');
   assert.ok(D.contrast(s.colours['text-muted'].light, s.colours.surface.light) >= 4.5);
   assert.ok(s.spacing.scale.includes(20), 'keeps 20'); assert.equal(s.shadow.sm, 'none', 'flat like the project');
   const md = D.designMd(s, []);
-  assert.ok(/Changes from the app as it is now/.test(md) && /Colour #DDF58C → \S+ \(brand: primary buttons and everywhere else/i.test(md) && /Colour #EDF3E9 → /.test(md) && /Heading font: Inter → Outfit\. Headings in Chinese/.test(md), md.slice(0, 1600));
+  assert.ok(/Changes from the app as it is now/.test(md) && /Colour #DDF58C → \S+ \(brand: primary buttons and everywhere else/i.test(md) && /Colour #EDF3E9 → /.test(md) && /Heading font → Outfit on every heading and title \(read as Inter now\)\. Headings in Chinese/.test(md), md.slice(0, 1600));
   assert.ok(/nearest one; exactly halfway, use the smaller/.test(md));
   const h = D.handoff(s, { existing: true });
   assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /ask which one to use/.test(h) && /Saving the file is not enough; the screens must change/.test(h) && /What must look different[\s\S]*not only the element named[\s\S]*Colour #DDF58C/i.test(h) && !/tokens\.json/.test(h));
