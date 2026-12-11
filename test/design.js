@@ -112,7 +112,7 @@ p.kill(); console.log('design OK');
   assert.ok(/Changes from the app as it is now/.test(md) && /Primary buttons: #DDF58C → /i.test(md) && /Heading font: Inter → Outfit/.test(md), md.slice(0, 1600));
   assert.ok(/nearest one; exactly halfway, use the smaller/.test(md));
   const h = D.handoff(s, { existing: true });
-  assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /do not overwrite it: keep both and ask me/.test(h) && !/tokens\.json/.test(h));
+  assert.ok(/DESIGN-tongpin-celadon\.md/.test(h) && /ask which one to use/.test(h) && /Saving the file is not enough; the screens must change/.test(h) && /What must look different[\s\S]*Primary buttons: #DDF58C/i.test(h) && !/tokens\.json/.test(h));
   assert.ok(/design\/tokens\.json/.test(D.handoff(s, { files: ['design/tokens.json'] })));
   console.log('tongpin rest OK'); }
 // one style, three platforms: shared brand, per-platform unit, font, control height, habits
