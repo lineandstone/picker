@@ -129,5 +129,4 @@ p.kill(); console.log('design OK');
   assert.ok(/controlHeight: CGFloat = 44/.test(P.swift(i)) && /ControlHeight = 48\.dp/.test(P.compose(a)));
   const h = P.handoffMany([w, i, a]);
   assert.ok(/3 specs/.test(h) && /DESIGN-harbor-celadon-ios\.md/.test(h) && (h.match(/^----- DESIGN-/gm) || []).length === 3, h.slice(0, 900));
-  require_lint: { const fs = await import('node:fs'); fs.writeFileSync('/tmp/claude-0/pl-ios.md', mi); fs.writeFileSync('/tmp/claude-0/pl-and.md', ma); }
   console.log('platforms OK'); }
